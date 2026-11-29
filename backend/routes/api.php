@@ -104,8 +104,8 @@ $registerRoutes = function () {
             Route::delete('/dokumentasi/{id}', [V1DokumentasiController::class, 'destroy']);
         });
 
-        // --- ROLE: ADMIN PENGURUS, ADMIN RELAWAN & SUPER ADMIN ---
-        Route::middleware('role:admin_pengurus,admin_relawan,super_admin')->prefix('admin')->group(function () {
+        // --- ROLE: ADMIN PENGURUS SAJA ---
+        Route::middleware('role:admin_pengurus')->prefix('admin')->group(function () {
             Route::match(['post', 'put', 'patch'], '/profil-pkbh', [AdminProfilPkbhController::class, 'update']);
             Route::post('/struktur-pkbh', [AdminStrukturPkbhController::class, 'store']);
             Route::match(['post', 'put', 'patch'], '/struktur-pkbh/{id}', [AdminStrukturPkbhController::class, 'update']);
@@ -132,7 +132,7 @@ $registerRoutes = function () {
         });
 
         // --- LAPORAN & EKSPOR ---
-        Route::middleware('role:super_admin,admin_pengurus,admin_relawan')->prefix('laporan')->group(function () {
+        Route::middleware('role:super_admin,admin_pengurus')->prefix('laporan')->group(function () {
             Route::get('/ringkasan', [LaporanController::class, 'ringkasan']);
             Route::get('/pengajuan.csv', [LaporanController::class, 'eksporCsv']);
         });

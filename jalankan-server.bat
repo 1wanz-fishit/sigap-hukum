@@ -6,7 +6,7 @@ echo   SIGAP HUKUM - SERVER BACKEND + CLOUDFLARE TUNNEL
 echo ======================================================================
 echo.
 echo Menjalankan Laravel di port 8000...
-start "Laravel Server (Port 8000)" cmd /k "php artisan serve --host=0.0.0.0 --port=8000"
+start "Laravel Server (Port 8000)" cmd /k "cd backend && php artisan serve --host=0.0.0.0 --port=8000"
 
 timeout /t 2 /nobreak >nul
 

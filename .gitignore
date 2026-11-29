@@ -35,3 +35,4 @@ yarn-debug.*
 yarn-error.*
 .env*.local
 *.tsbuildinfo
+tes.ps1
