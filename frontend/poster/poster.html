@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Poster Sigap Hukum PKBH</title>
+<style>
+  :root{
+    --navy:#071a6b; --navy2:#0d2c9e; --navy3:#002082; --gold:#e8a317; --gold2:#f6c445;
+    --ink:#0f172a; --ink2:#334155; --muted:#64748b; --bg:#f3f6fc; --line:#dbe3f3;
+    --green:#16a34a;
+  }
+  @page{size:1700px 2404px;margin:0}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{width:1700px;height:2404px;overflow:hidden}
+  body{font-family:"Segoe UI","Segoe UI Variable",Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  .poster{width:1700px;height:2404px;position:relative;overflow:hidden;background:var(--bg)}
+  svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+  /* ===== HEADER ===== */
+  .top{height:118px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 48px;border-bottom:4px solid var(--gold)}
+  .logos{display:flex;align-items:center;gap:22px}
+  .crop{overflow:hidden;position:relative}
+  .crop img{position:absolute}
+  .uin{width:84px;height:96px}
+  .uin img{width:250px;left:-86px;top:-26px}
+  .pk{width:96px;height:96px}
+  .pk img{width:132px;left:-18px;top:-17px}
+  .vline{width:2px;height:64px;background:var(--line)}
+  .inst{line-height:1.2}
+  .inst b{display:block;font-size:21px;color:var(--navy);font-weight:800;letter-spacing:.3px}
+  .inst span{font-size:14px;color:var(--muted);font-weight:600}
+  .aicis{height:92px}
+  .event{display:flex;align-items:center;gap:16px}
+  .event .tx{text-align:right;line-height:1.25}
+  .event .tx b{display:block;font-size:13px;color:#0b6b3a;font-weight:800;letter-spacing:1px}
+  .event .tx span{font-size:12px;color:var(--muted);font-weight:600}
+
+  /* ===== HERO ===== */
+  .hero{height:628px;position:relative;background:radial-gradient(circle at 85% 30%,#1f45c9 0%,transparent 45%),linear-gradient(135deg,#050f4a 0%,#0a2290 55%,#0b2fa8 100%);color:#fff;padding:40px 48px 0;overflow:hidden}
+  .hero:before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;border:60px solid rgba(255,255,255,.04);right:-120px;top:-180px}
+  .hero:after{content:"";position:absolute;width:300px;height:300px;border-radius:50%;background:rgba(232,163,23,.10);left:-110px;bottom:-140px}
+  .dots{position:absolute;left:600px;top:40px;width:120px;height:80px;background-image:radial-gradient(rgba(255,255,255,.25) 2px,transparent 2px);background-size:16px 16px}
+  .hl{position:relative;z-index:2;width:820px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(232,163,23,.16);border:1.5px solid rgba(246,196,69,.6);color:var(--gold2);font-weight:700;font-size:14px;padding:7px 16px;border-radius:999px;letter-spacing:.6px}
+  .title{font-size:78px;font-weight:900;line-height:1;margin-top:22px;letter-spacing:-1.5px;white-space:nowrap}
+  .title em{font-style:normal;color:var(--gold)}
+  .sub{font-size:26px;font-weight:600;color:#cdd8ff;margin-top:14px;line-height:1.35}
+  .tag{display:inline-block;margin-top:16px;font-size:20px;font-weight:800;color:var(--navy);background:linear-gradient(90deg,var(--gold),var(--gold2));padding:9px 20px;border-radius:10px;letter-spacing:.4px}
+  .intro{margin-top:18px;font-size:17.5px;line-height:1.6;color:#e2e8ff;max-width:800px}
+  .intro b{color:#fff}
+  .stats{display:flex;gap:14px;margin-top:24px}
+  .stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 16px;min-width:170px}
+  .stat b{display:block;font-size:30px;font-weight:900;color:var(--gold2);line-height:1.1}
+  .stat span{font-size:14px;color:#cdd8ff;font-weight:600}
+
+  .phones{position:absolute;right:34px;top:22px;width:700px;height:540px;z-index:2;transform:scale(1.12);transform-origin:top right}
+  .ph-img{position:absolute;filter:drop-shadow(0 24px 30px rgba(0,0,0,.45))}
+  .ph-l{height:450px;left:20px;top:58px;transform:rotate(-7deg)}
+  .ph-r{height:450px;right:6px;top:58px;transform:rotate(7deg)}
+  .cap{position:absolute;font-size:12px;font-weight:700;color:var(--navy);background:var(--gold2);padding:4px 10px;border-radius:999px;z-index:5;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+
+  /* HTML phone */
+  .phone{position:absolute;left:232px;top:8px;width:244px;height:500px;background:#0b0b0f;border-radius:38px;padding:9px;z-index:4;box-shadow:0 30px 50px rgba(0,0,0,.5),0 0 0 2px #2b2f3a inset}
+  .screen{width:100%;height:100%;background:#f4f6fb;border-radius:30px;overflow:hidden;position:relative;color:var(--ink)}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:96px;height:20px;background:#0b0b0f;border-radius:0 0 14px 14px;z-index:3}
+  .sb{height:26px;display:flex;justify-content:space-between;align-items:center;padding:4px 18px 0;font-size:9px;font-weight:700;color:#fff;background:var(--navy3)}
+  .ah{background:var(--navy3);color:#fff;padding:6px 12px 14px;border-radius:0 0 16px 16px}
+  .ah .t{font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .ah .k{font-size:8.5px;color:#c7d2fe;margin-top:2px}
+  .sc{padding:8px 9px}
+  .mc{background:#fff;border-radius:11px;border:1px solid #e3e8f4;padding:8px 9px;margin-bottom:7px;box-shadow:0 2px 6px rgba(15,23,42,.05)}
+  .row{display:flex;justify-content:space-between;align-items:center}
+  .tk{font-size:10.5px;font-weight:800;color:var(--navy3)}
+  .bd{font-size:7.5px;font-weight:800;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:99px}
+  .pb{height:5px;background:#e5e9f5;border-radius:9px;margin-top:6px;overflow:hidden}
+  .pb i{display:block;height:100%;width:80%;background:linear-gradient(90deg,var(--navy3),var(--gold));border-radius:9px}
+  .sm{font-size:7.5px;color:var(--muted);margin-top:3px}
+  .tl{position:relative;padding-left:4px}
+  .ts{display:flex;gap:7px;align-items:flex-start;position:relative;padding-bottom:6px}
+  .ts:not(:last-child):before{content:"";position:absolute;left:7px;top:15px;bottom:0;width:2px;background:#d6deef}
+  .ts.d:not(:last-child):before{background:var(--green)}
+  .dt{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;background:#cbd5e1;flex-shrink:0;z-index:1}
+  .ts.d .dt{background:var(--green)}
+  .ts.a .dt{background:var(--gold);box-shadow:0 0 0 3px rgba(232,163,23,.25)}
+  .ts b{display:block;font-size:8.5px;font-weight:800;color:var(--ink)}
+  .ts span{display:block;font-size:7px;color:var(--muted);line-height:1.3}
+  .adv{display:flex;align-items:center;gap:7px}
+  .av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--navy3),#3b5bdb);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .btns{display:flex;gap:5px;margin-top:6px}
+  .bt{flex:1;font-size:8px;font-weight:800;border-radius:7px;padding:5px 0;display:flex;align-items:center;justify-content:center;gap:4px}
+  .bt.wa{background:#16a34a;color:#fff}
+  .bt.tel{background:#eef2ff;color:var(--navy3);border:1px solid #c7d2fe}
+  .bt.pdf{background:var(--navy3);color:#fff;padding:7px 0;font-size:8.5px}
+
+  /* ===== GENERIC ===== */
+  .wrap{padding:0 48px}
+  .sec-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .sec-h .n{width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-size:21px}
+  .sec-h h2{font-size:28px;font-weight:900;color:var(--navy);letter-spacing:-.2px;line-height:1}
+  .sec-h small{display:block;font-size:12px;font-weight:700;color:var(--gold);letter-spacing:1.6px;margin-bottom:3px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px rgba(7,26,107,.06)}
+
+  /* ===== ROW 1 ===== */
+  .r1{display:grid;grid-template-columns:1fr 1.05fr 1.25fr;gap:18px;margin-top:-30px;position:relative;z-index:5}
+  .r1 .card{padding:20px 20px 18px}
+  .li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45;color:var(--ink2);margin-bottom:8px}
+  .li .ic{width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px}
+  .li .x{background:#fee2e2;color:#dc2626}
+  .li .c{background:#dcfce7;color:#16a34a}
+  .li b{color:var(--ink)}
+  .svc{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;margin-bottom:9px;border:1px solid}
+  .svc .si{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+  .svc b{font-size:16px;color:var(--ink);display:block}
+  .svc span{font-size:13.5px;color:var(--ink2);line-height:1.4;display:block}
+  .s1{background:#f5f3ff;border-color:#e4dcff}.s1 .si{background:#ede9fe;color:#7c3aed}
+  .s2{background:#eff6ff;border-color:#d6e6ff}.s2 .si{background:#dbeafe;color:#1d4ed8}
+  .s3{background:#fffbeb;border-color:#fde9b5}.s3 .si{background:#fef3c7;color:#b45309}
+
+  /* ===== ALUR ===== */
+  .alur{margin-top:22px}
+  .flow{display:grid;grid-template-columns:repeat(8,1fr);gap:0;position:relative}
+  .flow:before{content:"";position:absolute;left:5%;right:5%;top:37px;height:4px;background:repeating-linear-gradient(90deg,var(--gold) 0 14px,transparent 14px 22px);z-index:0}
+  .fs{text-align:center;padding:0 7px;position:relative;z-index:1}
+  .fc{width:78px;height:78px;margin:0 auto;border-radius:50%;background:#fff;border:4px solid var(--navy);display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--navy);position:relative;box-shadow:0 8px 18px rgba(7,26,107,.15)}
+  .fs:nth-child(7) .fc{border-color:var(--gold);color:#b45309}
+  .fs:nth-child(8) .fc{border-color:var(--green);color:var(--green)}
+  .fc .no{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--navy);font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;border:3px solid var(--bg)}
+  .fs b{display:block;font-size:16px;font-weight:800;color:var(--navy);margin-top:11px;line-height:1.2}
+  .fs span{display:block;font-size:13.5px;color:var(--ink2);line-height:1.4;margin-top:5px}
+
+  /* ===== TAHAP ===== */
+  .tahap{margin-top:22px;background:linear-gradient(135deg,#071a6b,#0d2c9e);border-radius:22px;padding:22px 26px;color:#fff;position:relative;overflow:hidden}
+  .tahap:after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(232,163,23,.12)}
+  .tahap .sec-h h2{color:#fff}
+  .tahap .sec-h .n{background:var(--gold);color:var(--navy)}
+  .th{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;position:relative;z-index:1}
+  .tc{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px 14px 13px;position:relative}
+  .tc .tn{font-size:30px;font-weight:900;color:var(--gold2);line-height:1}
+  .tc b{display:block;font-size:17px;font-weight:800;margin-top:6px}
+  .tc span{display:block;font-size:14px;color:#d3dcff;line-height:1.45;margin-top:4px}
+  .tc.hot{background:rgba(232,163,23,.18);border-color:var(--gold2)}
+  .tc.done{background:rgba(22,163,74,.22);border-color:#4ade80}
+  .tc .arrow{position:absolute;right:-12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--gold2);font-size:16px;z-index:2}
+  .note{position:absolute;right:26px;top:26px;font-size:12px;font-weight:700;color:var(--navy);background:var(--gold2);padding:5px 12px;border-radius:999px;z-index:2;display:flex;align-items:center;gap:6px}
+
+  /* ===== FITUR ===== */
+  .fitur{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .fg{padding:18px 18px 8px}
+  .fg-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .fg-h .badge{font-size:13px;font-weight:800;padding:6px 14px;border-radius:999px;display:flex;align-items:center;gap:7px}
+  .fg-h .bp{background:#e0e7ff;color:var(--navy3)}
+  .fg-h .ba{background:#fef3c7;color:#92400e}
+  .fg-h p{font-size:12.5px;color:var(--muted);font-weight:600}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ft{display:flex;gap:11px;align-items:flex-start;padding:11px 12px;border-radius:14px;background:#f8faff;border:1px solid #e6ecf8;margin-bottom:0}
+  .ft .fi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:var(--navy3);color:#fff}
+  .adm .ft .fi{background:linear-gradient(135deg,#d48c06,var(--gold));color:#fff}
+  .ft b{display:block;font-size:15.5px;color:var(--ink);line-height:1.25}
+  .ft span{display:block;font-size:13.2px;color:var(--ink2);line-height:1.42;margin-top:3px}
+
+  /* ===== BOTTOM ===== */
+  .bot{margin-top:22px;display:grid;grid-template-columns:1.35fr 1fr 1.15fr;gap:18px}
+  .bot .card{padding:18px 20px}
+  .role{display:flex;gap:11px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .role:last-child{border-bottom:0}
+  .role .ri{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .role b{display:block;font-size:15.5px;color:var(--ink)}
+  .role span{display:block;font-size:13.5px;color:var(--ink2);line-height:1.4}
+  .tech{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .tg{border-radius:12px;background:#f4f7ff;border:1px solid #e1e8f8;padding:10px 11px}
+  .tg .ti{font-size:20px;color:var(--navy3)}
+  .tg b{display:block;font-size:14.5px;color:var(--ink);margin-top:4px}
+  .tg span{display:block;font-size:12.5px;color:var(--muted);line-height:1.35}
+  .adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .ka{border-radius:14px;padding:12px;color:#fff;position:relative;overflow:hidden}
+  .ka .ki{font-size:24px;opacity:.95}
+  .ka b{display:block;font-size:16.5px;margin-top:5px}
+  .ka span{display:block;font-size:12.5px;opacity:.9;line-height:1.35;margin-top:2px}
+  .k1{background:linear-gradient(135deg,#071a6b,#2343c4)}
+  .k2{background:linear-gradient(135deg,#b7790a,#e8a317)}
+  .k3{background:linear-gradient(135deg,#0f766e,#14b8a6)}
+  .k4{background:linear-gradient(135deg,#15803d,#22c55e)}
+
+  /* ===== FOOTER ===== */
+  .foot{position:absolute;left:0;right:0;bottom:0;height:86px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 48px;border-top:5px solid var(--gold)}
+  .foot .q{font-size:24px;font-weight:900;letter-spacing:.3px}
+  .foot .q em{font-style:normal;color:var(--gold2)}
+  .foot .q small{display:block;font-size:13px;font-weight:600;color:#c7d2fe;letter-spacing:.2px;margin-top:2px}
+  .foot .r{display:flex;gap:10px}
+  .foot .pill{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);padding:8px 14px;border-radius:999px}
+  .foot .pill .i{color:var(--gold2);font-size:16px}
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- ================= HEADER ================= -->
+  <div class="top">
+    <div class="logos">
+      <div class="crop uin"><img src="img/uinssc.png" alt="UINSSC"></div>
+      <div class="crop pk"><img src="img/pkbh.png" alt="PKBH"></div>
+      <div class="vline"></div>
+      <div class="inst">
+        <b>PKBH UIN SIBER SYEKH NURJATI CIREBON</b>
+        <span>Pusat Konsultasi dan Bantuan Hukum</span>
+      </div>
+    </div>
+    <div class="event">
+      <div class="tx">
+        <b>INOVASI DIGITAL</b>
+        <span>Islam, Science, and Society</span>
+      </div>
+      <img class="aicis" src="img/aicis.png" alt="AICIS 2026">
+    </div>
+  </div>
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <div class="dots"></div>
+    <div class="hl">
+      <div class="chip"><i data-i="smartphone"></i> APLIKASI MOBILE ANDROID &amp; iOS</div>
+      <div class="title">SIGAP HUKUM <em>PKBH</em></div>
+      <div class="sub">Sistem Informasi Konsultasi &amp; Bantuan Hukum Digital<br>PKBH UIN Siber Syekh Nurjati Cirebon</div>
+      <div class="tag">⚖ KEADILAN DALAM GENGGAMAN</div>
+      <p class="intro"><b>Sigap Hukum PKBH</b> adalah aplikasi mobile yang memudahkan sivitas akademika dan masyarakat umum mengajukan <b>konsultasi, pengaduan, dan bantuan hukum gratis (pro bono)</b> secara online — mulai dari pengisian formulir, unggah berkas, pemantauan 5 tahap perkara, hingga terhubung langsung dengan advokat pendamping.</p>
+      <div class="stats">
+        <div class="stat"><b>3</b><span>Layanan Hukum</span></div>
+        <div class="stat"><b>5</b><span>Tahap Transparan</span></div>
+        <div class="stat"><b>100%</b><span>Gratis / Pro Bono</span></div>
+        <div class="stat"><b>PDF</b><span>Formulir Otomatis</span></div>
+      </div>
+    </div>
+
+    <div class="phones">
+      <img class="ph-img ph-l" src="img/welcome.png" alt="Onboarding">
+      <img class="ph-img ph-r" src="img/beranda.png" alt="Beranda">
+
+      <!-- HTML phone mockup : Detail perkara -->
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="sb"><span>12.10</span><span>▮▮▮ ◔</span></div>
+        <div class="ah">
+          <div class="t"><i data-i="arrowl"></i> Detail Perkara</div>
+          <div class="k">Pantau perkembangan permohonan Anda</div>
+        </div>
+        <div class="sc">
+          <div class="mc">
+            <div class="row"><span class="tk">#SH-2026-0003</span><span class="bd">Dalam Penanganan</span></div>
+            <div class="sm">Pengaduan Hukum • Perdata • 09 Nov 2026</div>
+            <div class="pb"><i></i></div>
+            <div class="sm" style="text-align:right">Tahap 04/05</div>
+          </div>
+          <div class="mc tl">
+            <div class="ts d"><div class="dt">✓</div><div><b>Menunggu Verifikasi</b><span>Permohonan diterima</span></div></div>
+            <div class="ts d"><div class="dt">✓</div><div><b>Terverifikasi</b><span>KTP &amp; SKTM valid</span></div></div>
+            <div class="ts d"><div class="dt">✓</div><div><b>Analisis Kasus</b><span>Kajian hukum advokat</span></div></div>
+            <div class="ts a"><div class="dt">4</div><div><b>Dalam Penanganan</b><span>Hubungi advokat Anda</span></div></div>
+            <div class="ts"><div class="dt">5</div><div><b>Selesai</b><span>Dokumentasi penyelesaian</span></div></div>
+          </div>
+          <div class="mc">
+            <div class="adv"><div class="av">KR</div><div><b style="font-size:9px">Krisna, M.H.</b><div class="sm" style="margin:0">Advokat Pendamping</div></div></div>
+            <div class="btns"><div class="bt wa"><i data-i="msg"></i> WhatsApp</div><div class="bt tel"><i data-i="phone"></i> Telepon</div></div>
+          </div>
+          <div class="bt pdf"><i data-i="download"></i> Unduh Formulir (PDF)</div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- ================= ROW 1 ================= -->
+    <div class="r1">
+      <div class="card">
+        <div class="sec-h"><div class="n"><i data-i="alert"></i></div><div><small>LATAR BELAKANG</small><h2>Permasalahan</h2></div></div>
+        <div class="li"><div class="ic x"><i data-i="x"></i></div><div>Prosedur pengajuan bantuan hukum masih <b>manual &amp; tatap muka</b>.</div></div>
+        <div class="li"><div class="ic x"><i data-i="x"></i></div><div>Berkas fisik (KTP, SKTM) <b>mudah tercecer</b> dan sulit diarsipkan.</div></div>
+        <div class="li"><div class="ic x"><i data-i="x"></i></div><div>Pelapor <b>tidak mengetahui status</b> perkembangan perkaranya.</div></div>
+        <div class="li" style="margin-bottom:0"><div class="ic x"><i data-i="x"></i></div><div>Biaya jasa hukum mahal &amp; <b>akses ke advokat terbatas</b>.</div></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><div class="n"><i data-i="target"></i></div><div><small>SOLUSI</small><h2>Fungsi &amp; Tujuan</h2></div></div>
+        <div class="li"><div class="ic c"><i data-i="check"></i></div><div><b>Digitalisasi</b> pengajuan layanan hukum PKBH, kapan saja &amp; di mana saja.</div></div>
+        <div class="li"><div class="ic c"><i data-i="check"></i></div><div><b>Transparansi</b> status perkara melalui 5 tahap yang terukur.</div></div>
+        <div class="li"><div class="ic c"><i data-i="check"></i></div><div><b>Menghubungkan</b> pelapor dengan advokat pendamping secara cepat.</div></div>
+        <div class="li" style="margin-bottom:0"><div class="ic c"><i data-i="check"></i></div><div><b>Arsip terpadu</b> — seluruh berkas perkara dalam satu dokumen PDF.</div></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><div class="n"><i data-i="scale"></i></div><div><small>LAYANAN KAMI</small><h2>Bantuan Hukum Profesional</h2></div></div>
+        <div class="svc s1"><div class="si"><i data-i="msg"></i></div><div><b>Konsultasi Hukum</b><span>Konsultasikan permasalahan hukum langsung dengan advokat &amp; konselor PKBH.</span></div></div>
+        <div class="svc s2"><div class="si"><i data-i="shield"></i></div><div><b>Pengaduan Hukum</b><span>Laporkan pelanggaran hak hukum untuk ditindaklanjuti secara resmi.</span></div></div>
+        <div class="svc s3" style="margin-bottom:0"><div class="si"><i data-i="scale"></i></div><div><b>Bantuan Litigasi &amp; Non-Litigasi</b><span>Pendampingan pro bono di pengadilan maupun mediasi/negosiasi.</span></div></div>
+      </div>
+    </div>
+
+    <!-- ================= ALUR ================= -->
+    <div class="alur">
+      <div class="sec-h"><div class="n"><i data-i="route"></i></div><div><small>CARA KERJA</small><h2>Alur Penggunaan Aplikasi</h2></div></div>
+      <div class="flow">
+        <div class="fs"><div class="fc"><i data-i="smartphone"></i><span class="no">1</span></div><b>Buka Aplikasi</b><span>Logo PKBH &amp; tutorial pendaftaran per-slide beranimasi.</span></div>
+        <div class="fs"><div class="fc"><i data-i="login"></i><span class="no">2</span></div><b>Daftar / Masuk</b><span>Civitas login NIM/NIP; masyarakat umum daftar akun.</span></div>
+        <div class="fs"><div class="fc"><i data-i="grid"></i><span class="no">3</span></div><b>Pilih Layanan</b><span>Konsultasi, Pengaduan, atau Bantuan Hukum.</span></div>
+        <div class="fs"><div class="fc"><i data-i="upload"></i><span class="no">4</span></div><b>Isi Formulir &amp; Unggah</b><span>Kronologi kasus + KTP, SKTM &amp; dokumen pendukung.</span></div>
+        <div class="fs"><div class="fc"><i data-i="file"></i><span class="no">5</span></div><b>PDF Otomatis</b><span>Salinan formulir &amp; tanda terima siap diunduh.</span></div>
+        <div class="fs"><div class="fc"><i data-i="bell"></i><span class="no">6</span></div><b>Pantau Perkara</b><span>Tracking 5 tahap + notifikasi tiap perubahan status.</span></div>
+        <div class="fs"><div class="fc"><i data-i="phone"></i><span class="no">7</span></div><b>Hubungi Advokat</b><span>Tahap 4: WhatsApp / telepon advokat pendamping.</span></div>
+        <div class="fs"><div class="fc"><i data-i="checkc"></i><span class="no">8</span></div><b>Perkara Selesai</b><span>Dokumentasi &amp; arsip bundel PDF perkara lengkap.</span></div>
+      </div>
+    </div>
+
+    <!-- ================= TAHAP ================= -->
+    <div class="tahap">
+      <div class="note"><i data-i="edit"></i> Deskripsi tiap tahap dapat dikelola Admin</div>
+      <div class="sec-h"><div class="n"><i data-i="activity"></i></div><div><small style="color:var(--gold2)">TRANSPARAN &amp; TERUKUR</small><h2>5 Tahap Perkembangan Perkara</h2></div></div>
+      <div class="th">
+        <div class="tc"><div class="tn">01</div><b>Menunggu Verifikasi</b><span>Permohonan masuk &amp; menunggu pemeriksaan oleh relawan PKBH.</span><i class="arrow" data-i="chev"></i></div>
+        <div class="tc"><div class="tn">02</div><b>Terverifikasi</b><span>Identitas &amp; berkas (KTP, SKTM, dokumen) dinyatakan valid.</span><i class="arrow" data-i="chev"></i></div>
+        <div class="tc"><div class="tn">03</div><b>Analisis Kasus</b><span>Advokat mengkaji kronologi &amp; konstruksi hukum perkara.</span><i class="arrow" data-i="chev"></i></div>
+        <div class="tc hot"><div class="tn">04</div><b>Dalam Penanganan</b><span>Pendampingan berjalan — pelapor dapat langsung menghubungi advokat.</span><i class="arrow" data-i="chev"></i></div>
+        <div class="tc done"><div class="tn">05</div><b>Selesai</b><span>Perkara tuntas, dilengkapi foto dokumentasi penyelesaian.</span></div>
+      </div>
+    </div>
+
+    <!-- ================= FITUR ================= -->
+    <div class="fitur">
+      <div class="card fg">
+        <div class="fg-h"><span class="badge bp"><i data-i="user"></i> FITUR PELAPOR</span><p>Civitas akademika &amp; masyarakat umum</p></div>
+        <div class="fgrid">
+          <div class="ft"><div class="fi"><i data-i="book"></i></div><div><b>Onboarding &amp; Tutorial</b><span>Panduan daftar akun per-slide dengan animasi sebelum login.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="file"></i></div><div><b>Formulir Pengajuan Digital</b><span>Isi permohonan &amp; unggah KTP, SKTM, dokumen pendukung (wajib).</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="download"></i></div><div><b>Unduh PDF Formulir</b><span>Salinan formulir &amp; tanda terima dibuat otomatis setelah kirim.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="activity"></i></div><div><b>Riwayat &amp; Tracking</b><span>Progress bar 5 tahap, status, dan catatan perkembangan perkara.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="phone"></i></div><div><b>Hubungi Advokat</b><span>Tombol WhatsApp &amp; telepon advokat pendamping di tahap 4.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="users"></i></div><div><b>Katalog Advokat &amp; Notifikasi</b><span>Profil, keahlian advokat, serta pemberitahuan status terbaru.</span></div></div>
+        </div>
+      </div>
+      <div class="card fg adm">
+        <div class="fg-h"><span class="badge ba"><i data-i="usercheck"></i> FITUR ADMIN RELAWAN</span><p>2 akun relawan — kelola seluruh sistem</p></div>
+        <div class="fgrid">
+          <div class="ft"><div class="fi"><i data-i="clipboard"></i></div><div><b>Kelola Pengajuan</b><span>Verifikasi, tugaskan advokat, ubah status &amp; input pengajuan offline.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="layers"></i></div><div><b>Bundel PDF Perkara</b><span>1 file utuh: formulir, KTP, 5 tahapan, hingga foto penyelesaian.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="sliders"></i></div><div><b>Form Builder Dinamis</b><span>Atur kolom formulir &amp; status wajib unggah berkas tanpa koding.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="edit"></i></div><div><b>Kelola Konten</b><span>Deskripsi layanan, 5 tahapan, profil &amp; struktur organisasi PKBH.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="camera"></i></div><div><b>Dokumentasi Kegiatan</b><span>Unggah foto &amp; catatan kegiatan pendampingan hukum.</span></div></div>
+          <div class="ft"><div class="fi"><i data-i="chart"></i></div><div><b>Laporan &amp; Log Aktivitas</b><span>Statistik per layanan/advokat, ekspor CSV &amp; jejak aktivitas.</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM ================= -->
+    <div class="bot">
+      <div class="card">
+        <div class="sec-h" style="margin-bottom:6px"><div class="n"><i data-i="users"></i></div><div><small>SASARAN</small><h2>Pengguna Aplikasi</h2></div></div>
+        <div class="role"><div class="ri" style="background:#e0f2fe;color:#0284c7"><i data-i="cap"></i></div><div><b>Civitas Akademika UINSSC</b><span>Mahasiswa, dosen &amp; tendik — langsung masuk dengan NIM/NIP, tanpa daftar.</span></div></div>
+        <div class="role"><div class="ri" style="background:#fef3c7;color:#b45309"><i data-i="userplus"></i></div><div><b>Masyarakat Umum</b><span>Mendaftar akun baru (nama, NIK, WhatsApp) agar perkara terdata resmi.</span></div></div>
+        <div class="role"><div class="ri" style="background:#dcfce7;color:#15803d"><i data-i="usercheck"></i></div><div><b>Admin Relawan PKBH</b><span>Mengelola pengajuan, advokat, konten, formulir, dokumentasi &amp; laporan.</span></div></div>
+      </div>
+      <div class="card">
+        <div class="sec-h"><div class="n"><i data-i="code"></i></div><div><small>TEKNOLOGI</small><h2>Dibangun Dengan</h2></div></div>
+        <div class="tech">
+          <div class="tg"><div class="ti"><i data-i="smartphone"></i></div><b>React Native + Expo</b><span>Satu kode untuk Android &amp; iOS</span></div>
+          <div class="tg"><div class="ti"><i data-i="db"></i></div><b>Laravel REST API</b><span>Backend &amp; basis data terpusat</span></div>
+          <div class="tg"><div class="ti"><i data-i="file"></i></div><b>PDF Generator</b><span>Expo Print &amp; Sharing</span></div>
+          <div class="tg"><div class="ti"><i data-i="lock"></i></div><b>Akses Berbasis Peran</b><span>Autentikasi token aman</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-h"><div class="n"><i data-i="star"></i></div><div><small>NILAI LEBIH</small><h2>Keunggulan</h2></div></div>
+        <div class="adv-grid">
+          <div class="ka k1"><div class="ki"><i data-i="heart"></i></div><b>Gratis</b><span>Layanan hukum pro bono tanpa biaya</span></div>
+          <div class="ka k2"><div class="ki"><i data-i="eye"></i></div><b>Transparan</b><span>Status perkara terpantau real-time</span></div>
+          <div class="ka k3"><div class="ki"><i data-i="zap"></i></div><b>Cepat &amp; Mudah</b><span>Desain sederhana untuk semua kalangan</span></div>
+          <div class="ka k4"><div class="ki"><i data-i="shield"></i></div><b>Aman &amp; Terarsip</b><span>Berkas tersimpan rapi dalam PDF</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <div class="foot">
+    <div class="q">Sigap Hukum <em>PKBH</em> — Keadilan dalam Genggaman
+      <small>Pusat Konsultasi dan Bantuan Hukum • UIN Siber Syekh Nurjati Cirebon</small>
+    </div>
+    <div class="r">
+      <span class="pill"><i class="i" data-i="smartphone"></i> Android &amp; iOS</span>
+      <span class="pill"><i class="i" data-i="heart"></i> 100% Pro Bono</span>
+      <span class="pill"><i class="i" data-i="scale"></i> PKBH UINSSC</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const P = {
+  smartphone:'<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+  msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  scale:'<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  usercheck:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+  userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  activity:'<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+  camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  sliders:'<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  book:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  check:'<polyline points="20 6 9 17 4 12"/>',
+  checkc:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>',
+  edit:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/>',
+  target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  code:'<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+  db:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  cap:'<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+  grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  route:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  clipboard:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  chev:'<path d="m9 18 6-6-6-6"/>',
+  arrowl:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'
+};
+document.querySelectorAll('[data-i]').forEach(el=>{
+  const n=el.getAttribute('data-i');
+  el.innerHTML='<svg class="i" viewBox="0 0 24 24">'+(P[n]||'')+'</svg>';
+  el.style.display='inline-flex';
+});
+</script>
+</body>
+</html>
