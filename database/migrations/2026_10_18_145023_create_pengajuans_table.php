@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('dokumen_bukti')->nullable();
             $table->enum('sumber', ['online', 'offline'])->default('online');
             $table->foreignId('diinput_oleh')->nullable()->constrained('users')->nullOnDelete(); // admin yang menginput formulir offline
-            $table->enum('status', ['diajukan', 'diverifikasi', 'dianalisis', 'ditangani', 'selesai', 'dibatalkan'])->default('diajukan');
+            $table->enum('status', ['diajukan', 'perlu_dilengkapi', 'diverifikasi', 'terverifikasi', 'dianalisis', 'ditangani', 'penanganan', 'selesai', 'dibatalkan', 'ditolak'])->default('diajukan');
             $table->text('alasan_batal')->nullable();
             $table->timestamps();
         });

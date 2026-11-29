@@ -19,34 +19,52 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-   protected $fillable = [
-    'nama',
-    'email',
-    'password',
-    'role',
-    'tipe_pelapor',
-    'nim_nip',
-    'sso_id',
-];
-public function pengajuans()
-{
-    return $this->hasMany(Pengajuan::class);
-}
+    protected $fillable = [
+        'nama',
+        'email',
+        'password',
+        'role',
+        'tipe_pelapor',
+        'nim_nip',
+        'sso_id',
+        'akun_offline',
+        'aktif',
+    ];
 
-public function isPelapor(): bool
-{
-    return $this->role === 'pelapor';
-}
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var list<string>
+     */
+    protected $appends = [
+        'akun_kampus',
+    ];
 
-public function isAdmin(): bool
-{
-    return in_array($this->role, ['admin_pengurus', 'admin_relawan']);
-}
+    public function getAkunKampusAttribute(): bool
+    {
+        return ! is_null($this->sso_id);
+    }
 
-public function isSuperAdmin(): bool
-{
-    return $this->role === 'super_admin';
-}
+    public function pengajuans()
+    {
+        return $this->hasMany(Pengajuan::class);
+    }
+
+    public function isPelapor(): bool
+    {
+        return $this->role === 'pelapor';
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, ['admin_pengurus', 'admin_relawan']);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
     /**
      * The attributes that should be hidden for serialization.
      *
@@ -55,6 +73,7 @@ public function isSuperAdmin(): bool
     protected $hidden = [
         'password',
         'remember_token',
+        'sso_id',
     ];
 
     /**
@@ -67,6 +86,8 @@ public function isSuperAdmin(): bool
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'akun_offline' => 'boolean',
+            'aktif' => 'boolean',
         ];
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Evaluasi;
 use App\Models\Pengajuan;
 use App\Models\Penugasan;
 use App\Models\StatusLog;
+use App\Models\StrukturAnggota;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -18,102 +19,49 @@ class DatabaseSeeder extends Seeder
     {
         $password = Hash::make('password');
 
-        // ---------- Akun ----------
-        User::create([
-            'nama' => 'Super Admin', 'email' => 'superadmin@sigaphukum.test',
-            'password' => $password, 'role' => 'super_admin',
-        ]);
-        $pengurus = User::create([
-            'nama' => 'Admin Pengurus', 'email' => 'pengurus@sigaphukum.test',
-            'password' => $password, 'role' => 'admin_pengurus',
-        ]);
-        $relawan = User::create([
-            'nama' => 'Admin Relawan', 'email' => 'relawan@sigaphukum.test',
-            'password' => $password, 'role' => 'admin_relawan',
-        ]);
-        $civitas = User::create([
-            'nama' => 'Ahmad Rizki', 'email' => 'ahmad@mhs.test',
-            'password' => $password, 'role' => 'pelapor',
-            'tipe_pelapor' => 'civitas', 'nim_nip' => '2388010001',
-        ]);
-        $warga = User::create([
-            'nama' => 'Siti Aminah', 'email' => 'siti@warga.test',
-            'password' => $password, 'role' => 'pelapor',
-            'tipe_pelapor' => 'masyarakat',
-        ]);
+        // ---------- Akun Resmi Pengelola PKBH ----------
+        User::firstOrCreate(
+            ['email' => 'superadmin@sigaphukum.test'],
+            ['nama' => 'Super Admin', 'password' => $password, 'role' => 'super_admin']
+        );
+        User::firstOrCreate(
+            ['email' => 'pengurus@sigaphukum.test'],
+            ['nama' => 'Admin Pengurus', 'password' => $password, 'role' => 'admin_pengurus']
+        );
+        // ---------- 2 Akun Resmi Admin Relawan PKBH ----------
+        User::firstOrCreate(
+            ['email' => 'relawan1@sigaphukum.test'],
+            ['nama' => 'Admin Relawan 1', 'password' => $password, 'role' => 'admin_relawan']
+        );
+        User::firstOrCreate(
+            ['email' => 'relawan2@sigaphukum.test'],
+            ['nama' => 'Admin Relawan 2', 'password' => $password, 'role' => 'admin_relawan']
+        );
+        User::firstOrCreate(
+            ['email' => 'relawan@sigaphukum.test'],
+            ['nama' => 'Admin Relawan', 'password' => $password, 'role' => 'admin_relawan']
+        );
 
-        // ---------- Advokat (data contoh) ----------
-        $advokat1 = Advokat::create([
-            'nama' => 'Advokat Contoh Satu, S.H.',
-            'spesialisasi' => 'Hukum Perdata & Ketenagakerjaan',
-            'bio' => 'Data contoh, nanti diganti data asli PKBH.',
-            'kontak' => 'advokat1@contoh.test',
-        ]);
-        Advokat::create([
-            'nama' => 'Advokat Contoh Dua, S.H.',
-            'spesialisasi' => 'Hukum Pidana',
-            'bio' => 'Data contoh, nanti diganti data asli PKBH.',
-            'kontak' => 'advokat2@contoh.test',
-        ]);
+        // ---------- Struktur Kepengurusan Resmi PKBH ----------
+        $struktur = [
+            ['nama' => 'Prof. Dr. H. Aan Jaelani, M.Ag.', 'jabatan' => 'Pembina', 'kelompok' => 'Dewan Pembina', 'urutan' => 1],
+            ['nama' => 'Dr. Ayus Ahmad Yusuf, M.Si.', 'jabatan' => 'Pengarah', 'kelompok' => 'Dewan Pengarah', 'urutan' => 2],
+            ['nama' => 'Prof. Dr. H. Jamali, M.Ag.', 'jabatan' => 'Pengarah', 'kelompok' => 'Dewan Pengarah', 'urutan' => 3],
+            ['nama' => 'Prof. Dr. Hajam, M.Ag.', 'jabatan' => 'Pengarah', 'kelompok' => 'Dewan Pengarah', 'urutan' => 4],
+            ['nama' => 'Dr. H. Didi Sukardi, MH', 'jabatan' => 'Penanggung Jawab', 'kelompok' => 'Penanggung Jawab', 'urutan' => 5],
+            ['nama' => 'Dr. H. Edy Setyawan, Lc., MA', 'jabatan' => 'Penanggung Jawab', 'kelompok' => 'Penanggung Jawab', 'urutan' => 6],
+            ['nama' => 'H. Ahmad Khoirudin, Lc., M.H., C.Md.', 'jabatan' => 'Ketua', 'kelompok' => 'Pimpinan Harian', 'urutan' => 7],
+            ['nama' => 'Ahmad Dzuizzin, MH', 'jabatan' => 'Wakil Ketua', 'kelompok' => 'Pimpinan Harian', 'urutan' => 8],
+            ['nama' => 'Ahmad Ibrizul Izzi, MH', 'jabatan' => 'Sekretaris', 'kelompok' => 'Sekretariat', 'urutan' => 9],
+            ['nama' => 'Mohamad Riski Ramadhan, SH', 'jabatan' => 'Wakil Sekretaris', 'kelompok' => 'Sekretariat', 'urutan' => 10],
+            ['nama' => 'Novi Fitriani, MH', 'jabatan' => 'Bendahara', 'kelompok' => 'Keuangan', 'urutan' => 11],
+        ];
 
-        // ---------- Pengajuan 1: baru masuk ----------
-        Pengajuan::create([
-            'user_id' => $civitas->id,
-            'no_tiket' => 'SH-2026-0001',
-            'jenis_layanan' => 'konsultasi',
-            'kategori' => 'Perdata',
-            'kronologi' => 'Ingin berkonsultasi soal perjanjian sewa kos.',
-            'status' => 'diajukan',
-        ]);
-
-        // ---------- Pengajuan 2: sedang ditangani (formulir offline) ----------
-        $p2 = Pengajuan::create([
-            'user_id' => $warga->id,
-            'no_tiket' => 'SH-2026-0002',
-            'jenis_layanan' => 'bantuan_hukum',
-            'jenis_bantuan' => 'litigasi',
-            'kategori' => 'Ketenagakerjaan',
-            'kronologi' => 'Upah belum dibayar oleh pemberi kerja selama 3 bulan.',
-            'sumber' => 'offline',
-            'diinput_oleh' => $relawan->id,
-            'status' => 'ditangani',
-        ]);
-        Analisis::create([
-            'pengajuan_id' => $p2->id,
-            'ringkasan_kasus' => 'Sengketa upah, bukti kontrak tersedia.',
-            'rekomendasi' => 'Ditempuh jalur litigasi karena mediasi sudah gagal.',
-            'bentuk_bantuan' => 'litigasi',
-            'dibuat_oleh' => $pengurus->id,
-        ]);
-        Penugasan::create([
-            'pengajuan_id' => $p2->id,
-            'advokat_id' => $advokat1->id,
-            'tanggal_mulai' => now()->toDateString(),
-            'catatan' => 'Advokat mulai menyusun gugatan.',
-        ]);
-        foreach (['diajukan', 'diverifikasi', 'dianalisis', 'ditangani'] as $status) {
-            StatusLog::create([
-                'pengajuan_id' => $p2->id,
-                'status' => $status,
-                'keterangan' => 'Status berubah menjadi ' . $status,
-                'diupdate_oleh' => $pengurus->id,
-            ]);
+        foreach ($struktur as $item) {
+            StrukturAnggota::firstOrCreate(
+                ['nama' => $item['nama']],
+                $item
+            );
         }
-
-        // ---------- Pengajuan 3: selesai ----------
-        $p3 = Pengajuan::create([
-            'user_id' => $civitas->id,
-            'no_tiket' => 'SH-2026-0003',
-            'jenis_layanan' => 'pengaduan',
-            'kategori' => 'Hak Cipta',
-            'kronologi' => 'Karya tulis dipublikasikan tanpa izin.',
-            'status' => 'selesai',
-        ]);
-        Evaluasi::create([
-            'pengajuan_id' => $p3->id,
-            'hasil_evaluasi' => 'Masalah selesai lewat mediasi.',
-            'tindak_lanjut' => 'Tidak ada tindak lanjut.',
-            'dibuat_oleh' => $pengurus->id,
-        ]);
     }
 }
