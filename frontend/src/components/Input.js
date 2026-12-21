@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing, typography, layout, iconSizes } from '../theme';
 
@@ -25,6 +25,39 @@ export default function Input({
 
   const hasError = Boolean(error);
 
+  const isNumericOnly = keyboardType === 'numeric' || keyboardType === 'number-pad';
+  const isPhonePad = keyboardType === 'phone-pad';
+
+  const handleTextChange = (text) => {
+    if (!onChangeText) return;
+    if (isNumericOnly) {
+      onChangeText(String(text || '').replace(/[^0-9]/g, ''));
+      return;
+    }
+    if (isPhonePad) {
+      let cleaned = String(text || '').replace(/[^0-9+\-\s]/g, '');
+      if (cleaned.includes('+')) {
+        const startsPlus = cleaned.startsWith('+');
+        cleaned = cleaned.replace(/\+/g, '');
+        if (startsPlus) cleaned = '+' + cleaned;
+      }
+      onChangeText(cleaned.slice(0, 20));
+      return;
+    }
+    onChangeText(text);
+  };
+
+  const handleKeyPress = (e) => {
+    if (Platform.OS !== 'web') return;
+    const key = e?.nativeEvent?.key;
+    if (!key || key.length !== 1 || e?.nativeEvent?.ctrlKey || e?.nativeEvent?.metaKey) return;
+    if (isNumericOnly && !/^\d$/.test(key)) {
+      e.preventDefault?.();
+    } else if (isPhonePad && !/^[0-9+\-\s]$/.test(key)) {
+      e.preventDefault?.();
+    }
+  };
+
   return (
     <View style={[styles.container, style]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
@@ -45,11 +78,13 @@ export default function Input({
             inputStyle,
           ]}
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={handleTextChange}
+          onKeyPress={handleKeyPress}
           placeholder={placeholder}
           placeholderTextColor={colors.muted}
           secureTextEntry={isPassword && !showPassword}
           keyboardType={keyboardType}
+          inputMode={isNumericOnly ? 'numeric' : isPhonePad ? 'tel' : undefined}
           autoCapitalize={autoCapitalize}
           editable={editable}
           multiline={multiline}
@@ -127,6 +162,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: typography.size.base,
     paddingVertical: 0,
+    ...Platform.select({
+      web: {
+        outlineStyle: 'none',
+        outlineWidth: 0,
+      },
+      default: {},
+    }),
   },
   multilineInput: {
     textAlignVertical: 'top',

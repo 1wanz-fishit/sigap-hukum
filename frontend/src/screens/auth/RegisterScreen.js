@@ -45,8 +45,8 @@ export default function RegisterScreen({ navigation }) {
       setErrorMessage('Silakan masukkan kata sandi Anda.');
       return;
     }
-    if (password.length < 6) {
-      setErrorMessage('Kata sandi minimal harus terdiri dari 6 karakter.');
+    if (password.length < 8) {
+      setErrorMessage('Kata sandi minimal harus terdiri dari 8 karakter.');
       return;
     }
     if (password !== passwordConfirmation) {
@@ -134,7 +134,7 @@ export default function RegisterScreen({ navigation }) {
 
             <Input
               label="Kata Sandi"
-              placeholder="Minimal 6 karakter"
+              placeholder="Minimal 8 karakter"
               value={password}
               onChangeText={(text) => {
                 setPassword(text);

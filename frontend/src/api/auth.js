@@ -38,6 +38,7 @@ export async function registerUser({ nama, email, password, password_confirmatio
     email,
     password,
     password_confirmation,
+    hp_field: '',
   });
 
   const data = response.data?.data !== undefined ? response.data.data : response.data;

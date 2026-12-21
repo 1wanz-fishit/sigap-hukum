@@ -19,7 +19,7 @@ class DashboardController extends Controller
 
         $totalPengajuan = (clone $query)->count();
         $perluVerifikasi = (clone $query)->whereIn('status', ['diajukan', 'perlu_dilengkapi'])->count();
-        $sedangDiproses = (clone $query)->whereIn('status', ['diverifikasi', 'dianalisis', 'ditangani'])->count();
+        $sedangDiproses = (clone $query)->whereIn('status', ['terverifikasi', 'diverifikasi', 'dianalisis', 'penanganan', 'ditangani'])->count();
         $selesai = (clone $query)->where('status', 'selesai')->count();
         $ditolak = (clone $query)->where('status', 'ditolak')->count();
 

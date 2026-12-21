@@ -130,7 +130,7 @@ export default function SuperAdminHomeScreen() {
       <View style={styles.headerBar}>
         <View style={styles.headerTitleContainer}>
           <Text style={styles.headerTitle}>Dashboard Monitoring</Text>
-          <Text style={styles.headerSubtitle}>PKBH UIN Sunan Gunung Djati</Text>
+          <Text style={styles.headerSubtitle}>PKBH UIN Siber Syekh Nurjati Cirebon</Text>
         </View>
         <View style={styles.headerRightActions}>
           <TouchableOpacity

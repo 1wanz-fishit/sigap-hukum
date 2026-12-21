@@ -121,6 +121,17 @@ const AdvokatCardItem = React.memo(({ item, isAdmin, onSelect, onEdit, onDelete,
             <Ionicons name="ribbon-outline" size={14} color="#D97706" />
             <Text style={styles.metaText}>{item.pengalaman || 'Pengacara Senior'}</Text>
           </View>
+          {item.telepon ? (
+            <View style={[styles.metaItem, styles.metaItemWa]}>
+              <Ionicons name="logo-whatsapp" size={14} color="#15803D" />
+              <Text style={[styles.metaText, { color: '#15803D' }]}>{item.telepon}</Text>
+            </View>
+          ) : isAdmin ? (
+            <View style={[styles.metaItem, styles.metaItemWarning]}>
+              <Ionicons name="alert-circle-outline" size={14} color="#B45309" />
+              <Text style={[styles.metaText, { color: '#B45309' }]}>No. WA belum diisi</Text>
+            </View>
+          ) : null}
           <View style={[styles.metaItem, styles.metaItemOfficial]}>
             <Ionicons name="shield-checkmark" size={14} color={colors.primary} />
             <Text style={[styles.metaText, { color: colors.primary }]}>Advokat Resmi PKBH</Text>
@@ -336,15 +347,28 @@ export default function AdvokatScreen({ navigation }) {
       return;
     }
 
+    const cleanTelepon = formTelepon.trim().replace(/[\s-]/g, '');
+    if (cleanTelepon && !/^(08|\+62)[0-9]{8,13}$/.test(cleanTelepon)) {
+      showFeedback(
+        'Format Nomor Tidak Valid',
+        'Nomor telepon / WhatsApp harus diawali 08 atau +62 (10–15 digit).'
+      );
+      return;
+    }
+
+    const cleanEmail = formEmail.trim();
+
     setSaving(true);
     try {
       const formData = new FormData();
       formData.append('nama', formNama.trim());
       formData.append('spesialisasi', formSpesialisasi.trim());
       formData.append('pengalaman', formPengalaman.trim() || 'Berpengalaman di PKBH');
-      formData.append('telepon', formTelepon.trim() || '081234567890');
-      formData.append('email', formEmail.trim() || 'advokat@uinssc.ac.id');
-      formData.append('kontak', formTelepon.trim() || formEmail.trim() || '081234567890');
+      formData.append('telepon', cleanTelepon);
+      if (cleanEmail) {
+        formData.append('email', cleanEmail);
+      }
+      formData.append('kontak', cleanTelepon || cleanEmail || '');
       formData.append('bio', formBio.trim() || 'Advokat pendamping di Pusat Konsultasi dan Bantuan Hukum UINSSC.');
       formData.append('status_aktif', '1');
 
@@ -727,10 +751,11 @@ export default function AdvokatScreen({ navigation }) {
 
               <Input
                 label="Nomor Telepon / WhatsApp"
-                placeholder="Contoh: 081234567890"
+                placeholder="Contoh: 081234567890 atau +6281234567890"
                 value={formTelepon}
                 onChangeText={setFormTelepon}
                 keyboardType="phone-pad"
+                helperText="Otomatis terisi saat advokat ditugaskan ke kasus pelapor."
               />
 
               <Input
@@ -914,6 +939,7 @@ const styles = StyleSheet.create({
   },
   cardMetaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
     marginTop: spacing.sm,
     paddingTop: spacing.xs,
@@ -931,6 +957,12 @@ const styles = StyleSheet.create({
   },
   metaItemOfficial: {
     backgroundColor: '#EFF6FF',
+  },
+  metaItemWa: {
+    backgroundColor: '#DCFCE7',
+  },
+  metaItemWarning: {
+    backgroundColor: '#FEF3C7',
   },
   metaText: {
     fontSize: 11,

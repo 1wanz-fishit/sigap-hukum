@@ -101,9 +101,14 @@ export default function AdminPengajuanListScreen() {
   }, [daftar, selectedFilter, searchQuery]);
 
   const getStatusBadge = (status) => {
-    const s = String(status || 'diajukan').toLowerCase();
+    let s = String(status || 'diajukan').toLowerCase();
+    if (s === 'diverifikasi') s = 'terverifikasi';
+    if (s === 'ditangani') s = 'penanganan';
     if (s === 'perlu_dilengkapi') {
       return { label: 'Perlu dilengkapi', badgeType: 'perlu_dilengkapi' };
+    }
+    if (s === 'dibatalkan') {
+      return { label: 'Dibatalkan', badgeType: 'ditolak' };
     }
     if (s === 'ditolak' || s.includes('tolak')) {
       return { label: 'Ditolak', badgeType: 'ditolak' };
@@ -120,9 +125,14 @@ export default function AdminPengajuanListScreen() {
 
   const renderItem = ({ item }) => {
     const statusObj = getStatusBadge(item.status);
-    const nama = item.nama_lengkap || item.jawaban?.find((j) => j.kunci === 'nama_lengkap')?.nilai || item.user?.name || '-';
+    const nama = item.nama_lengkap || item.jawaban?.find((j) => j.kunci === 'nama_lengkap')?.nilai || item.user?.nama || item.user?.name || '-';
     const kategoriKasus = item.kategori || item.jawaban?.find((j) => j.kunci === 'kategori')?.nilai || '-';
-    const kontak = item.no_telepon || item.jawaban?.find((j) => j.kunci === 'telepon')?.nilai || item.email || '-';
+    const kontak =
+      item.no_telepon ||
+      item.jawaban?.find((j) => ['no_telepon', 'telepon', 'no_hp'].includes(j.kunci))?.nilai ||
+      item.email ||
+      item.user?.email ||
+      '-';
 
     return (
       <TouchableOpacity

@@ -30,22 +30,7 @@ export async function getFormPengajuan() {
     const response = await apiClient.get('/form-pengajuan');
     const data = response.data?.data !== undefined ? response.data.data : response.data;
     if (data && Array.isArray(data.fields) && data.fields.length > 0) {
-      let fields = data.fields.filter((f) => f.aktif !== false);
-      if (!fields.some((f) => f.kunci === 'judul')) {
-        fields.push({
-          id: 990,
-          kunci: 'judul',
-          label: 'Judul Permohonan / Kasus',
-          tipe: 'teks',
-          petunjuk: 'Ringkasan singkat pokok perkara (contoh: Permohonan Bantuan Hukum Sengketa Waris)',
-          pilihan: null,
-          wajib: true,
-          banyak: false,
-          aktif: true,
-          inti: true,
-          urutan: 9.5,
-        });
-      }
+      const fields = data.fields.filter((f) => f.aktif !== false);
       return {
         pengaturan: data.pengaturan || DEFAULT_FORM_PENGAJUAN.pengaturan,
         fields: fields.sort((a, b) => (Number(a.urutan) || 0) - (Number(b.urutan) || 0)),
@@ -181,45 +166,28 @@ export async function deleteFieldAdmin(id) {
 export async function kirimPengajuan(formData, rawData) {
   try {
     const cleanLayanan = String(rawData?.jenis_layanan || 'pengaduan').toLowerCase();
-    const dataPayload = {
-      jenis_layanan: cleanLayanan,
-      kategori: rawData?.kategori || 'Perdata',
-      judul: rawData?.judul || '',
-      kronologi: rawData?.kronologi || '',
-    };
-    if (cleanLayanan === 'bantuan_hukum') {
-      dataPayload.jenis_bantuan = rawData?.jenis_bantuan || 'non_litigasi';
-    }
     if (formData && typeof formData.append === 'function') {
-      if (!rawData?.kategori) {
-        formData.append('kategori', 'Perdata');
-      }
       if (cleanLayanan === 'bantuan_hukum' && !rawData?.jenis_bantuan) {
         formData.append('jenis_bantuan', 'non_litigasi');
       }
     }
-    let response;
-    try {
-      response = await apiClient.post('/pelapor/pengajuan', formData);
-    } catch (e) {
-      if (e.response?.status === 404) {
-        response = await apiClient.post('/pengajuan', formData);
-      } else {
-        throw e;
-      }
-    }
+
+    const response = await apiClient.post('/pelapor/pengajuan', formData);
     const serverResult = response.data?.data || response.data;
-    tambahPengajuan({
-      ...rawData,
-      id: serverResult?.id,
-      no_tiket: serverResult?.no_tiket,
-    });
+
+    try {
+      tambahPengajuan({
+        ...rawData,
+        id: serverResult?.id,
+        no_tiket: serverResult?.no_tiket,
+      });
+    } catch (_) {}
+
     return serverResult;
   } catch (error) {
-    if (error.response && error.response.status === 422) {
-      throw error;
-    }
-    if (!error.response) {
+    const token = await getAuthToken();
+    const isDemoToken = token && token.startsWith('demo-token-');
+    if (!error.response || isDemoToken) {
       const localResult = tambahPengajuan(rawData);
       return localResult;
     }
@@ -228,20 +196,21 @@ export async function kirimPengajuan(formData, rawData) {
 }
 
 /**
+ * Mengirimkan data & berkas perbaikan oleh pelapor saat status perlu_dilengkapi
+ * API: POST /pelapor/pengajuan/{id}/lengkapi
+ */
+export async function lengkapiPengajuanPelapor(id, formData) {
+  const response = await apiClient.post(`/pelapor/pengajuan/${id}/lengkapi`, formData);
+  return response.data?.data || response.data;
+}
+
+/**
  * Membatalkan permohonan pengajuan oleh pelapor
  */
 export async function batalkanPengajuanPelapor(id, alasan = 'Dibatalkan oleh pemohon.') {
   try {
-    let response;
-    try {
-      response = await apiClient.post(`/pengajuan/${id}/batal`, { alasan });
-    } catch (e) {
-      if (e.response?.status === 404) {
-        response = await apiClient.post(`/pelapor/pengajuan/${id}/batal`, { alasan });
-      } else {
-        throw e;
-      }
-    }
+    const payload = { alasan_batal: alasan, alasan };
+    const response = await apiClient.post(`/pelapor/pengajuan/${id}/batal`, payload);
     return response.data?.data || response.data;
   } catch (error) {
     if (!error.response) {
@@ -317,7 +286,9 @@ export async function updatePengajuanAdmin(id, updateData) {
   const cleanPayload = {
     status: updateData?.status,
     catatan_admin: updateData?.catatan_admin ?? updateData?.catatan ?? null,
+    advokat_id: updateData?.advokat_id ?? null,
     advokat_pendamping: updateData?.advokat_pendamping ?? null,
+    advokat_telepon: updateData?.advokat_telepon ?? null,
   };
 
   const performPost = async (targetIdentifier) => {
@@ -392,7 +363,9 @@ export async function updatePengajuanAdmin(id, updateData) {
         id,
         status: cleanPayload.status,
         catatan_admin: cleanPayload.catatan_admin,
+        advokat_id: cleanPayload.advokat_id,
         advokat_pendamping: cleanPayload.advokat_pendamping,
+        advokat_telepon: cleanPayload.advokat_telepon,
       },
     };
   }

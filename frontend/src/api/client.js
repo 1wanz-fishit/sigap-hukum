@@ -112,9 +112,21 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // Jika mengirim FormData, hapus Content-Type agar boundary terbuat otomatis
+    // Jika mengirim FormData, hapus Content-Type JSON bawaan agar multipart/form-data + boundary bekerja
     if (config.data instanceof FormData) {
-      delete config.headers['Content-Type'];
+      if (typeof config.headers?.delete === 'function') {
+        config.headers.delete('Content-Type');
+      } else if (config.headers) {
+        delete config.headers['Content-Type'];
+        delete config.headers['content-type'];
+      }
+      if (Platform.OS !== 'web') {
+        if (typeof config.headers?.set === 'function') {
+          config.headers.set('Content-Type', 'multipart/form-data');
+        } else {
+          config.headers['Content-Type'] = 'multipart/form-data';
+        }
+      }
     }
 
     return config;
@@ -224,6 +236,8 @@ apiClient.interceptors.response.use(
         }
       } else if (status === 404) {
         friendlyMessage = data?.message || 'Layanan atau data yang dicari tidak ditemukan.';
+      } else if (status === 429) {
+        friendlyMessage = 'Terlalu banyak percobaan pengiriman dalam waktu singkat. Silakan tunggu beberapa menit lalu coba lagi.';
       } else if (status >= 500) {
         friendlyMessage = data?.message || 'Terjadi gangguan di server. Coba lagi nanti.';
       } else if (data?.message) {

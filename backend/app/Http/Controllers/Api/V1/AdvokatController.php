@@ -52,10 +52,18 @@ class AdvokatController extends Controller
             'spesialisasi' => ['required', 'string', 'max:255'],
             'bio' => ['nullable', 'string'],
             'kontak' => ['nullable', 'string', 'max:255'],
+            'telepon' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
             'status_aktif' => ['nullable', 'boolean'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'foto_path' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        if (empty($data['kontak']) && ! empty($data['telepon'])) {
+            $data['kontak'] = $data['telepon'];
+        } elseif (empty($data['telepon']) && ! empty($data['kontak']) && ! str_contains($data['kontak'], '@')) {
+            $data['telepon'] = $data['kontak'];
+        }
 
         $photoFile = $request->file('foto') ?? $request->file('foto_path');
         if ($photoFile) {
@@ -89,10 +97,18 @@ class AdvokatController extends Controller
             'spesialisasi' => ['sometimes', 'required', 'string', 'max:255'],
             'bio' => ['nullable', 'string'],
             'kontak' => ['nullable', 'string', 'max:255'],
+            'telepon' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
             'status_aktif' => ['nullable', 'boolean'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'foto_path' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        if (array_key_exists('telepon', $data) && ! empty($data['telepon']) && empty($data['kontak'])) {
+            $data['kontak'] = $data['telepon'];
+        } elseif (! empty($data['kontak']) && ! str_contains($data['kontak'], '@') && empty($data['telepon'])) {
+            $data['telepon'] = $data['kontak'];
+        }
 
         $photoFile = $request->file('foto') ?? $request->file('foto_path');
         if ($photoFile) {

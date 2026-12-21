@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getAdminFormPengajuan } from '../../api/pengajuan';
+import { getAdminFormPengajuan, getFormPengajuan } from '../../api/pengajuan';
 import DynamicForm from '../../components/DynamicForm';
 import Card from '../../components/Card';
 import Skeleton from '../../components/Skeleton';
@@ -38,7 +38,16 @@ export default function AdminPratinjauFormScreen({ route, navigation }) {
     try {
       setLoading(true);
       setError(null);
-      const data = await getAdminFormPengajuan();
+      let data = null;
+      try {
+        data = await getAdminFormPengajuan();
+      } catch (e) {
+        if (e?.response?.status === 403) {
+          data = await getFormPengajuan();
+        } else {
+          throw e;
+        }
+      }
       if (data) {
         setPengaturan(data.pengaturan || null);
         setFields(data.fields || []);

@@ -19,6 +19,7 @@ import {
   kirimPengajuanOfflineAdmin,
 } from '../../api/pengajuan';
 import { appendFileToFormData } from '../../utils/filePicker';
+import { unduhFormulirPdfPelapor } from '../../utils/pdfGenerator';
 import { LAYANAN_OPTIONS } from '../../data/pengajuanStore';
 import DynamicForm from '../../components/DynamicForm';
 import Card from '../../components/Card';
@@ -26,6 +27,7 @@ import Button from '../../components/Button';
 import Badge from '../../components/Badge';
 import Skeleton from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
+import FeedbackModal from '../../components/FeedbackModal';
 import { colors, radius, spacing, typography, iconSizes, shadows } from '../../theme';
 
 const FIELD_LABELS = {
@@ -119,6 +121,36 @@ export default function AdminFormOfflineScreen({ navigation }) {
   const [formErrors, setFormErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [successResult, setSuccessResult] = useState(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [feedbackModal, setFeedbackModal] = useState({
+    visible: false,
+    title: '',
+    message: '',
+    type: 'warning',
+  });
+
+  const showNotice = (title, message, type = 'warning') => {
+    setSubmitError(message);
+    setFeedbackModal({ visible: true, title, message, type });
+  };
+
+  const handleUnduhFormulirOfflinePdf = async () => {
+    if (!successResult) return;
+    setDownloadingPdf(true);
+    try {
+      await unduhFormulirPdfPelapor({
+        ...successResult,
+        pengaturan: formConfig?.pengaturan || null,
+        fields: formConfig?.fields || [],
+        formValues,
+        localFiles: formFiles,
+        sumber: 'offline',
+      });
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   // Muat konfigurasi formulir
   const loadConfig = useCallback(async () => {
@@ -179,22 +211,26 @@ export default function AdminFormOfflineScreen({ navigation }) {
   };
 
   const handleFieldChange = (kunci, val) => {
+    setSubmitError(null);
     setFormValues((prev) => ({ ...prev, [kunci]: val }));
-    if (formErrors[kunci]) {
+    if (formErrors[kunci] || formErrors[`jawaban.${kunci}`]) {
       setFormErrors((prev) => {
         const next = { ...prev };
         delete next[kunci];
+        delete next[`jawaban.${kunci}`];
         return next;
       });
     }
   };
 
   const handleFilesChange = (kunci, files) => {
+    setSubmitError(null);
     setFormFiles((prev) => ({ ...prev, [kunci]: files }));
-    if (formErrors[kunci]) {
+    if (formErrors[kunci] || formErrors[`berkas.${kunci}`]) {
       setFormErrors((prev) => {
         const next = { ...prev };
         delete next[kunci];
+        delete next[`berkas.${kunci}`];
         return next;
       });
     }
@@ -210,6 +246,9 @@ export default function AdminFormOfflineScreen({ navigation }) {
   const validateFormLocally = (fields) => {
     const errs = {};
     fields.forEach((f) => {
+      const val = formValues[f.kunci];
+      const trimmedVal = val !== undefined && val !== null ? String(val).trim() : '';
+
       if (f.wajib) {
         if (f.tipe === 'berkas') {
           const fileData = formFiles[f.kunci];
@@ -217,25 +256,39 @@ export default function AdminFormOfflineScreen({ navigation }) {
             errs[f.kunci] = `${f.label} wajib dilampirkan.`;
           }
         } else {
-          const val = formValues[f.kunci];
-          if (val === undefined || val === null || String(val).trim() === '') {
+          if (!trimmedVal) {
             errs[f.kunci] = `${f.label} wajib diisi.`;
           }
         }
       }
 
-      // Validasi format email bila diisi
-      if (f.tipe === 'email' && formValues[f.kunci]) {
+      if (f.tipe === 'email' && trimmedVal) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(String(formValues[f.kunci]).trim())) {
+        if (!emailRegex.test(trimmedVal)) {
           errs[f.kunci] = 'Format alamat email tidak valid.';
         }
       }
 
-      // Validasi tanggal YYYY-MM-DD
-      if (f.tipe === 'tanggal' && formValues[f.kunci]) {
+      if (f.tipe === 'telepon' && trimmedVal) {
+        const cleanDigits = trimmedVal.replace(/[\s\-]/g, '');
+        if (
+          trimmedVal.length < 9 ||
+          trimmedVal.length > 20 ||
+          !/^(08\d{7,15}|\+62\d{8,15})$/.test(cleanDigits)
+        ) {
+          errs[f.kunci] = 'Nomor telepon harus berformat Indonesia (diawali 08 atau +62, minimal 9 digit angka).';
+        }
+      }
+
+      if (f.tipe === 'angka' && trimmedVal) {
+        if (!/^\d+$/.test(trimmedVal) || parseInt(trimmedVal, 10) < 0) {
+          errs[f.kunci] = `${f.label} harus berupa angka bulat positif.`;
+        }
+      }
+
+      if (f.tipe === 'tanggal' && trimmedVal) {
         const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-        if (!dateRegex.test(String(formValues[f.kunci]).trim())) {
+        if (!dateRegex.test(trimmedVal)) {
           errs[f.kunci] = 'Format tanggal harus YYYY-MM-DD (contoh: 2026-10-15).';
         }
       }
@@ -255,15 +308,17 @@ export default function AdminFormOfflineScreen({ navigation }) {
 
   // Kirim formulir offline
   const handleKirimFormulir = async () => {
-    if (!formConfig || !formConfig.fields) return;
+    if (submitting || !formConfig || !formConfig.fields) return;
 
     const localErrors = validateFormLocally(formConfig.fields);
     if (Object.keys(localErrors).length > 0) {
       setFormErrors(localErrors);
       scrollToFirstError(localErrors, formConfig.fields);
-      Alert.alert(
+      const firstMsg = Object.values(localErrors)[0];
+      showNotice(
         'Periksa Formulir',
-        'Mohon lengkapi seluruh kolom wajib bertanda bintang (*) sebelum mengirim.'
+        firstMsg || 'Mohon lengkapi seluruh kolom wajib bertanda bintang (*) sebelum mengirim.',
+        'warning'
       );
       return;
     }
@@ -271,15 +326,10 @@ export default function AdminFormOfflineScreen({ navigation }) {
     try {
       setSubmitting(true);
       setFormErrors({});
+      setSubmitError(null);
 
-      const layananInfo = LAYANAN_OPTIONS.find((l) => l.kode === selectedLayanan) || {
-        judul: 'Layanan Hukum',
-      };
       const fallbackKategori =
         (formValues.kategori && String(formValues.kategori).trim()) || 'Perdata';
-      const fallbackJudul =
-        (formValues.judul && String(formValues.judul).trim()) ||
-        `Permohonan Offline ${layananInfo.judul} - ${fallbackKategori}`;
       const fallbackKronologi =
         (formValues.kronologi && String(formValues.kronologi).trim()) ||
         (formValues.saran_diminta && String(formValues.saran_diminta).trim()) ||
@@ -291,57 +341,32 @@ export default function AdminFormOfflineScreen({ navigation }) {
         'Pemohon Offline'
       ).trim();
       const emailVal = (formValues.email || selectedPelapor?.email || '').trim();
-      const teleponVal = (formValues.telepon || selectedPelapor?.telepon || '').trim();
+      const teleponVal = (
+        formValues.no_telepon ||
+        formValues.telepon ||
+        selectedPelapor?.no_telepon ||
+        selectedPelapor?.telepon ||
+        ''
+      ).trim();
       const alamatVal = (formValues.alamat || '').trim();
 
       const formData = new FormData();
       formData.append('jenis_layanan', selectedLayanan);
-      formData.append('kategori', fallbackKategori);
-      formData.append('judul', fallbackJudul);
-      formData.append('kronologi', fallbackKronologi);
 
       if (tipePemohon === 'sudah_punya' && selectedPelapor?.id) {
         formData.append('pelapor_id', String(selectedPelapor.id));
       }
 
-      if (namaVal) {
-        formData.append('nama_lengkap', namaVal);
-        formData.append('nama', namaVal);
-      }
-      if (emailVal) formData.append('email', emailVal);
-      if (teleponVal) {
-        formData.append('telepon', teleponVal);
-        formData.append('no_telepon', teleponVal);
-        formData.append('no_hp', teleponVal);
-      }
-      if (alamatVal) formData.append('alamat', alamatVal);
-
-      // Tambahkan seluruh kolom formulir dinamis secara async
+      // Tambahkan seluruh kolom formulir dinamis secara async (tanpa duplikasi berkas)
       for (const f of formConfig.fields) {
         if (f.tipe !== 'berkas') {
           let val = '';
-          if (f.kunci === 'judul') val = fallbackJudul;
-          else if (f.kunci === 'kategori') val = fallbackKategori;
+          if (f.kunci === 'kategori') val = fallbackKategori;
           else if (f.kunci === 'kronologi') val = fallbackKronologi;
           else if (formValues[f.kunci] !== undefined && formValues[f.kunci] !== null) {
             val = String(formValues[f.kunci]).trim();
           }
 
-          if (
-            ![
-              'jenis_layanan',
-              'kategori',
-              'judul',
-              'kronologi',
-              'nama_lengkap',
-              'nama',
-              'email',
-              'telepon',
-              'alamat',
-            ].includes(f.kunci)
-          ) {
-            formData.append(f.kunci, val);
-          }
           formData.append(`jawaban[${f.kunci}]`, val);
         } else {
           // Berkas (kompatibel Web & Mobile Native via appendFileToFormData)
@@ -350,12 +375,10 @@ export default function AdminFormOfflineScreen({ navigation }) {
             for (const item of fileData) {
               if (item?.uri) {
                 await appendFileToFormData(formData, `berkas[${f.kunci}][]`, item);
-                await appendFileToFormData(formData, `${f.kunci}[]`, item);
               }
             }
           } else if (fileData && fileData.uri) {
             await appendFileToFormData(formData, `berkas[${f.kunci}]`, fileData);
-            await appendFileToFormData(formData, f.kunci, fileData);
           }
         }
       }
@@ -364,18 +387,17 @@ export default function AdminFormOfflineScreen({ navigation }) {
         jenis_layanan: selectedLayanan,
         pelapor_id: selectedPelapor?.id || null,
         kategori: fallbackKategori,
-        judul: fallbackJudul,
         kronologi: fallbackKronologi,
         jawaban: {
           ...formValues,
           kategori: fallbackKategori,
-          judul: fallbackJudul,
           kronologi: fallbackKronologi,
         },
         berkas: formFiles,
         fields: formConfig.fields,
         nama_lengkap: namaVal,
         email: emailVal,
+        no_telepon: teleponVal,
         telepon: teleponVal,
         alamat: alamatVal,
         nim_nip: selectedPelapor?.nim_nip || null,
@@ -383,6 +405,7 @@ export default function AdminFormOfflineScreen({ navigation }) {
       };
 
       const result = await kirimPengajuanOfflineAdmin(formData, rawData);
+      setSubmitError(null);
       setSuccessResult(result);
       setCurrentStep(3); // Tampilan sukses
     } catch (err) {
@@ -394,9 +417,9 @@ export default function AdminFormOfflineScreen({ navigation }) {
           serverErrors,
           err.response.data?.message || err.friendlyMessage
         );
-        Alert.alert('Periksa Kolom Wajib', specificErrorMsg);
+        showNotice('Periksa Kolom Wajib', specificErrorMsg, 'warning');
       } else {
-        Alert.alert('Gagal Mengirim', err.friendlyMessage || err.message || 'Terjadi kesalahan sistem.');
+        showNotice('Gagal Mengirim', err.friendlyMessage || err.message || 'Terjadi kesalahan sistem.', 'error');
       }
     } finally {
       setSubmitting(false);
@@ -437,6 +460,16 @@ export default function AdminFormOfflineScreen({ navigation }) {
 
             <View style={styles.successActionButtons}>
               <Button
+                title="Unduh Salinan Formulir (PDF)"
+                variant="secondary"
+                size="md"
+                loading={downloadingPdf}
+                disabled={downloadingPdf}
+                onPress={handleUnduhFormulirOfflinePdf}
+                style={styles.actionBtn}
+              />
+
+              <Button
                 title="Lihat Detail Perkara"
                 variant="primary"
                 size="lg"
@@ -454,6 +487,7 @@ export default function AdminFormOfflineScreen({ navigation }) {
                   setFormValues({});
                   setFormFiles({});
                   setFormErrors({});
+                  setSubmitError(null);
                   setSelectedPelapor(null);
                   setSuccessResult(null);
                   setCurrentStep(1);
@@ -739,6 +773,14 @@ export default function AdminFormOfflineScreen({ navigation }) {
               ) : null}
             </Card>
 
+            {/* Pesan Error Pengiriman (tampil di Web & Mobile) */}
+            {submitError ? (
+              <View style={styles.submitErrorBox}>
+                <Ionicons name="alert-circle" size={iconSizes.sm} color={colors.danger} />
+                <Text style={styles.submitErrorText}>{submitError}</Text>
+              </View>
+            ) : null}
+
             {/* Tombol Simpan Formulir Offline */}
             <View style={styles.footerAction}>
               <Button
@@ -753,6 +795,14 @@ export default function AdminFormOfflineScreen({ navigation }) {
             </View>
           </ScrollView>
         )}
+
+        <FeedbackModal
+          visible={feedbackModal.visible}
+          title={feedbackModal.title}
+          message={feedbackModal.message}
+          type={feedbackModal.type}
+          onClose={() => setFeedbackModal((prev) => ({ ...prev, visible: false }))}
+        />
       </View>
     </KeyboardAvoidingView>
   );
@@ -1134,6 +1184,23 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
     color: colors.muted,
     fontWeight: typography.weight.medium,
+  },
+  submitErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: colors.dangerLight,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+    gap: spacing.xs,
+  },
+  submitErrorText: {
+    flex: 1,
+    fontSize: typography.size.xs,
+    color: colors.danger,
+    lineHeight: typography.lineHeight.normal,
   },
 });
 

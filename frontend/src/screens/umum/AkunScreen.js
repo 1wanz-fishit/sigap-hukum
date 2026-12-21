@@ -121,6 +121,15 @@ export default function AkunScreen() {
       return;
     }
 
+    const cleanPhone = editTelepon.trim().replace(/[\s\-]/g, '');
+    if (cleanPhone && !/^(08\d{7,15}|\+62\d{8,15})$/.test(cleanPhone)) {
+      Alert.alert(
+        'Format Telepon Tidak Valid',
+        'Nomor telepon harus berformat Indonesia (diawali 08 atau +62, minimal 9 digit angka).'
+      );
+      return;
+    }
+
     setSavingProfil(true);
     try {
       updateUserProfile({
@@ -343,7 +352,9 @@ export default function AkunScreen() {
                 </View>
                 <View style={styles.menuItemContent}>
                   <Text style={styles.menuItemTitle}>Kelola Formulir Pengajuan</Text>
-                  <Text style={styles.menuItemSubtitle}>Atur kolom, urutan, dan syarat formulir</Text>
+                  <Text style={styles.menuItemSubtitle}>
+                    Tambah, ubah, hapus, urutkan, & atur kolom wajib
+                  </Text>
                 </View>
               </View>
               <Ionicons name="chevron-forward" size={iconSizes.sm} color={colors.muted} />

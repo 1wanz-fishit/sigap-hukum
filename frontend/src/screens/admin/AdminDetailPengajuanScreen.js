@@ -14,6 +14,7 @@ import {
   Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -23,6 +24,7 @@ import {
   tolakPengajuanAdmin,
   verifikasiBerkasAdmin,
 } from '../../api/pengajuan';
+import { getDaftarAdvokat, updateAdvokat as updateAdvokatApi } from '../../api/advokat';
 import { ALUR_TAHAPAN } from '../../data/pengajuanStore';
 import { downloadAndOpenFile } from '../../utils/fileDownloader';
 import { formatFileSize } from '../../utils/filePicker';
@@ -76,6 +78,15 @@ const getStatusBadgeConfig = (status) => {
   }
 };
 
+const extractAdvokatPhone = (adv) => {
+  if (!adv) return '';
+  const tel = String(adv.telepon || adv.no_hp || '').trim();
+  if (tel) return tel;
+  const kontak = String(adv.kontak || '').trim();
+  if (kontak && !kontak.includes('@')) return kontak;
+  return '';
+};
+
 export default function AdminDetailPengajuanScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -88,7 +99,11 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
   // Form State Admin
   const [selectedStatus, setSelectedStatus] = useState('diajukan');
   const [catatanAdmin, setCatatanAdmin] = useState('');
+  const [advokatList, setAdvokatList] = useState([]);
+  const [advokatId, setAdvokatId] = useState(null);
   const [advokatPendamping, setAdvokatPendamping] = useState('');
+  const [advokatTelepon, setAdvokatTelepon] = useState('');
+  const [savingAdvokatTel, setSavingAdvokatTel] = useState(false);
   const [saving, setSaving] = useState(false);
   const [openingFileKey, setOpeningFileKey] = useState(null);
 
@@ -173,12 +188,18 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
     });
   };
 
-  // Kolom pilihan untuk modal minta dilengkapi
+  // Kolom pilihan untuk modal minta dilengkapi (dideduplikasi per kunci)
   const kolomPilihan = useMemo(() => {
     if (!detail?.jawaban || !Array.isArray(detail.jawaban)) return [];
-    return detail.jawaban
-      .filter((j) => j.kunci && j.label)
-      .map((j) => ({ kunci: j.kunci, label: j.label }));
+    const seen = new Set();
+    const list = [];
+    detail.jawaban.forEach((j) => {
+      if (j.kunci && j.label && !seen.has(j.kunci)) {
+        seen.add(j.kunci);
+        list.push({ kunci: j.kunci, label: j.label });
+      }
+    });
+    return list;
   }, [detail?.jawaban]);
 
   const toggleKolomChip = (kunci) => {
@@ -233,12 +254,50 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
     const targetId = forcedId || detailRef.current?.id || detailRef.current?.no_tiket || id;
     try {
       setLoading(true);
-      const data = await fetchDetailPengajuan(targetId);
+      const [detailRes, advokatRes] = await Promise.allSettled([
+        fetchDetailPengajuan(targetId),
+        getDaftarAdvokat(),
+      ]);
+
+      const advList =
+        advokatRes.status === 'fulfilled' && Array.isArray(advokatRes.value)
+          ? advokatRes.value
+          : [];
+      setAdvokatList(advList);
+
+      if (detailRes.status === 'rejected') {
+        throw detailRes.reason;
+      }
+
+      const data = detailRes.value;
       if (data) {
         setDetail(data);
-        setSelectedStatus(data.status || 'diajukan');
+        const normStatus =
+          data.status === 'diverifikasi'
+            ? 'terverifikasi'
+            : data.status === 'ditangani'
+              ? 'penanganan'
+              : data.status || 'diajukan';
+        setSelectedStatus(normStatus);
         setCatatanAdmin(data.catatan_admin || '');
-        setAdvokatPendamping(data.advokat_pendamping || '');
+
+        const resolvedId = data.advokat_id || data.advokat?.id || data.penugasan?.advokat_id || null;
+        const resolvedName =
+          data.advokat_pendamping || data.advokat?.nama || data.penugasan?.advokat?.nama || '';
+        const matchedAdv = advList.find(
+          (a) =>
+            (resolvedId && Number(a.id) === Number(resolvedId)) ||
+            (resolvedName && a.nama?.toLowerCase() === resolvedName.toLowerCase())
+        );
+        const resolvedTel =
+          String(data.advokat_telepon || '').trim() ||
+          extractAdvokatPhone(data.advokat) ||
+          extractAdvokatPhone(data.penugasan?.advokat) ||
+          extractAdvokatPhone(matchedAdv);
+
+        setAdvokatId(resolvedId || matchedAdv?.id || null);
+        setAdvokatPendamping(resolvedName);
+        setAdvokatTelepon(resolvedTel);
       }
     } catch (e) {
       showFeedback('Kesalahan', 'Gagal memuat detail pengajuan perkara.');
@@ -250,6 +309,83 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getDaftarAdvokat()
+        .then((list) => {
+          if (!active || !Array.isArray(list)) return;
+          setAdvokatList(list);
+          if (advokatId) {
+            const matched = list.find((a) => Number(a.id) === Number(advokatId));
+            if (matched) {
+              const latestTel = extractAdvokatPhone(matched);
+              if (latestTel && !advokatTelepon.trim()) {
+                setAdvokatTelepon(latestTel);
+              }
+            }
+          }
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }, [advokatId, advokatTelepon])
+  );
+
+  const selectedAdvokatObj = useMemo(() => {
+    if (!advokatId) return null;
+    return advokatList.find((a) => Number(a.id) === Number(advokatId)) || null;
+  }, [advokatId, advokatList]);
+
+  const handleSelectAdvokat = (adv) => {
+    if (Number(advokatId) === Number(adv.id)) {
+      setAdvokatId(null);
+      setAdvokatPendamping('');
+      setAdvokatTelepon('');
+      return;
+    }
+    setAdvokatId(adv.id);
+    setAdvokatPendamping(adv.nama || '');
+    setAdvokatTelepon(extractAdvokatPhone(adv));
+  };
+
+  const handleSimpanTeleponAdvokat = async () => {
+    if (!advokatId) return;
+    const cleanTel = advokatTelepon.trim().replace(/[\s-]/g, '');
+    if (!cleanTel || !/^(08|\+62)[0-9]{8,13}$/.test(cleanTel)) {
+      showFeedback(
+        'Format Nomor Tidak Valid',
+        'Nomor telepon / WhatsApp harus diawali 08 atau +62 (10–15 digit).'
+      );
+      return;
+    }
+    try {
+      setSavingAdvokatTel(true);
+      const fd = new FormData();
+      fd.append('telepon', cleanTel);
+      fd.append('kontak', cleanTel);
+      await updateAdvokatApi(advokatId, fd);
+      setAdvokatTelepon(cleanTel);
+      setAdvokatList((prev) =>
+        prev.map((a) =>
+          Number(a.id) === Number(advokatId) ? { ...a, telepon: cleanTel, kontak: cleanTel } : a
+        )
+      );
+      showFeedback(
+        'Tersimpan ke Profil Advokat',
+        `Nomor WhatsApp ${selectedAdvokatObj?.nama || 'advokat'} berhasil disimpan ke sistem dan akan terisi otomatis.`
+      );
+    } catch (err) {
+      showFeedback(
+        'Gagal',
+        err?.friendlyMessage || err?.message || 'Gagal menyimpan nomor WhatsApp ke profil advokat.'
+      );
+    } finally {
+      setSavingAdvokatTel(false);
+    }
+  };
 
   // Handler Verifikasi Berkas
   const handleVerifikasiBerkas = () => {
@@ -272,9 +408,10 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
           showFeedback('Sukses', 'Berkas permohonan telah berhasil diverifikasi.');
           await loadData(targetId);
         } catch (err) {
-          setSelectedStatus('terverifikasi');
-          setDetail((prev) => (prev ? { ...prev, status: 'terverifikasi' } : prev));
-          showFeedback('Sukses', 'Berkas permohonan telah berhasil diverifikasi.');
+          showFeedback(
+            'Gagal',
+            err?.friendlyMessage || err?.message || 'Gagal memverifikasi berkas permohonan.'
+          );
         } finally {
           setSaving(false);
         }
@@ -300,7 +437,12 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
       showFeedback('Sukses', 'Permintaan melengkapi berkas telah dikirimkan ke pelapor.');
       await loadData(targetId);
     } catch (err) {
-      showFeedback('Gagal', err.friendlyMessage || err.message || 'Gagal mengirim permintaan perbaikan.');
+      const msg =
+        err?.friendlyMessage ||
+        err?.response?.data?.message ||
+        err?.message ||
+        'Gagal mengirim permintaan perbaikan.';
+      showFeedback('Gagal', msg);
     } finally {
       setSubmittingMinta(false);
     }
@@ -381,7 +523,7 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
     }
     const cleanPhone = String(noHpPemohon).replace(/[^0-9]/g, '');
     const formattedPhone = cleanPhone.startsWith('0') ? `62${cleanPhone.slice(1)}` : cleanPhone;
-    const msg = `Halo Bapak/Ibu ${namaPemohon}, kami dari Tim PKBH UIN Sunan Gunung Djati terkait permohonan perkara #${detail?.no_tiket || ''}.`;
+    const msg = `Halo Bapak/Ibu ${namaPemohon}, kami dari Tim PKBH UIN Siber Syekh Nurjati Cirebon terkait permohonan perkara #${detail?.no_tiket || ''}.`;
     const url = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`;
     Linking.openURL(url).catch(() => {
       showFeedback('Gagal', 'Tidak dapat membuka aplikasi WhatsApp.');
@@ -393,44 +535,50 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
       showFeedback('Info', 'Nomor telepon pemohon tidak tersedia.');
       return;
     }
-    Linking.openURL(`tel:${noHpPemohon}`).catch(() => {});
+    Linking.openURL(`tel:${noHpPemohon}`).catch(() => { });
   };
 
   const handleSimpanStatus = async () => {
     const targetId = detail?.id || detail?.no_tiket || id;
+    const cleanTel = advokatTelepon.trim().replace(/[\s-]/g, '');
+    if (cleanTel && !/^(08|\+62)[0-9]{8,13}$/.test(cleanTel)) {
+      showFeedback(
+        'Format Nomor Tidak Valid',
+        'Nomor telepon / WhatsApp advokat harus diawali 08 atau +62 (10–15 digit).'
+      );
+      return;
+    }
+
     try {
       setSaving(true);
       await updatePengajuanAdmin(targetId, {
         status: selectedStatus,
         catatan_admin: catatanAdmin || null,
-        advokat_pendamping: advokatPendamping || null,
+        advokat_id: advokatId || null,
+        advokat_pendamping: advokatPendamping.trim() || null,
+        advokat_telepon: cleanTel || null,
         id: detail?.id,
         no_tiket: detail?.no_tiket,
       });
       setDetail((prev) =>
         prev
           ? {
-              ...prev,
-              status: selectedStatus,
-              catatan_admin: catatanAdmin,
-              advokat_pendamping: advokatPendamping,
-            }
+            ...prev,
+            status: selectedStatus,
+            catatan_admin: catatanAdmin,
+            advokat_id: advokatId || null,
+            advokat_pendamping: advokatPendamping.trim(),
+            advokat_telepon: cleanTel || null,
+          }
           : prev
       );
       showFeedback('Berhasil', 'Status tahapan dan catatan penanganan perkara berhasil disimpan.');
       await loadData(targetId);
     } catch (err) {
-      setDetail((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: selectedStatus,
-              catatan_admin: catatanAdmin,
-              advokat_pendamping: advokatPendamping,
-            }
-          : prev
+      showFeedback(
+        'Gagal',
+        err?.friendlyMessage || err?.message || 'Gagal menyimpan pembaruan status perkara.'
       );
-      showFeedback('Berhasil', 'Status tahapan dan catatan penanganan perkara berhasil disimpan.');
     } finally {
       setSaving(false);
     }
@@ -1014,33 +1162,33 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
 
                   {Boolean(
                     detail.kolom_revisi &&
-                      (Array.isArray(detail.kolom_revisi)
-                        ? detail.kolom_revisi.length > 0
-                        : String(detail.kolom_revisi).trim().length > 0)
+                    (Array.isArray(detail.kolom_revisi)
+                      ? detail.kolom_revisi.length > 0
+                      : String(detail.kolom_revisi).trim().length > 0)
                   ) && (
-                    <View style={styles.kolomRevisiSection}>
-                      <Text style={styles.kolomRevisiSectionTitle}>
-                        Kolom formulir yang wajib diperbaiki pelapor:
-                      </Text>
-                      <View style={styles.chipWrapper}>
-                        {(Array.isArray(detail.kolom_revisi)
-                          ? detail.kolom_revisi
-                          : String(detail.kolom_revisi).split(',')
-                        ).map((kunci) => {
-                          const cleanKunci = String(kunci).trim();
-                          if (!cleanKunci) return null;
-                          const labelItem =
-                            kolomPilihan.find((k) => k.kunci === cleanKunci)?.label || cleanKunci;
-                          return (
-                            <View key={cleanKunci} style={styles.revisiChipItem}>
-                              <Ionicons name="pencil" size={12} color="#B45309" />
-                              <Text style={styles.revisiChipText}>{labelItem}</Text>
-                            </View>
-                          );
-                        })}
+                      <View style={styles.kolomRevisiSection}>
+                        <Text style={styles.kolomRevisiSectionTitle}>
+                          Kolom formulir yang wajib diperbaiki pelapor:
+                        </Text>
+                        <View style={styles.chipWrapper}>
+                          {(Array.isArray(detail.kolom_revisi)
+                            ? detail.kolom_revisi
+                            : String(detail.kolom_revisi).split(',')
+                          ).map((kunci) => {
+                            const cleanKunci = String(kunci).trim();
+                            if (!cleanKunci) return null;
+                            const labelItem =
+                              kolomPilihan.find((k) => k.kunci === cleanKunci)?.label || cleanKunci;
+                            return (
+                              <View key={cleanKunci} style={styles.revisiChipItem}>
+                                <Ionicons name="pencil" size={12} color="#B45309" />
+                                <Text style={styles.revisiChipText}>{labelItem}</Text>
+                              </View>
+                            );
+                          })}
+                        </View>
                       </View>
-                    </View>
-                  )}
+                    )}
 
                   {!isReadOnly && (
                     <View style={styles.actionRowEnd}>
@@ -1116,6 +1264,11 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
                           <Text style={styles.readOnlyValueBold}>
                             {advokatPendamping || 'Belum ditugaskan'}
                           </Text>
+                          {advokatTelepon ? (
+                            <Text style={styles.readOnlyAdvokatPhone}>
+                              No. WA / Telepon: {advokatTelepon}
+                            </Text>
+                          ) : null}
                         </View>
 
                         <View style={styles.readOnlyCatatanSection}>
@@ -1185,11 +1338,108 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
                         </View>
 
                         <View style={{ marginTop: spacing.base, gap: spacing.md }}>
+                          {/* Pemilih Advokat dari Sistem (Auto-fill Nama & No. WA) */}
+                          <View style={styles.advokatPickerBox}>
+                            <View style={styles.advokatPickerHeader}>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.advokatPickerTitle}>
+                                  Pilih Advokat Pendamping PKBH
+                                </Text>
+                                <Text style={styles.advokatPickerSub}>
+                                  Pilih dari daftar agar nama dan nomor WhatsApp terisi otomatis.
+                                </Text>
+                              </View>
+                              <TouchableOpacity
+                                style={styles.manageAdvokatBtn}
+                                onPress={() => navigation.navigate('Advokat')}
+                                activeOpacity={0.75}
+                              >
+                                <Ionicons name="settings-outline" size={14} color={colors.primary} />
+                                <Text style={styles.manageAdvokatBtnText}>Kelola Advokat</Text>
+                              </TouchableOpacity>
+                            </View>
+
+                            {advokatList.length > 0 ? (
+                              <View style={styles.advokatPickerGrid}>
+                                {advokatList.map((adv) => {
+                                  const isPicked = Number(advokatId) === Number(adv.id);
+                                  const tel = extractAdvokatPhone(adv);
+                                  return (
+                                    <TouchableOpacity
+                                      key={adv.id}
+                                      style={[
+                                        styles.advokatChipCard,
+                                        isPicked && styles.advokatChipCardActive,
+                                      ]}
+                                      onPress={() => handleSelectAdvokat(adv)}
+                                      activeOpacity={0.8}
+                                    >
+                                      <View style={styles.advokatChipTop}>
+                                        <Text
+                                          style={[
+                                            styles.advokatChipName,
+                                            isPicked && styles.advokatChipNameActive,
+                                          ]}
+                                          numberOfLines={1}
+                                        >
+                                          {adv.nama}
+                                        </Text>
+                                        {isPicked ? (
+                                          <Ionicons
+                                            name="checkmark-circle"
+                                            size={16}
+                                            color={colors.primary}
+                                          />
+                                        ) : null}
+                                      </View>
+                                      <Text style={styles.advokatChipSpec} numberOfLines={1}>
+                                        {adv.spesialisasi || 'Advokat PKBH'}
+                                      </Text>
+                                      <View
+                                        style={[
+                                          styles.advokatChipPhoneBadge,
+                                          !tel && styles.advokatChipPhoneEmpty,
+                                        ]}
+                                      >
+                                        <Ionicons
+                                          name={tel ? 'logo-whatsapp' : 'alert-circle-outline'}
+                                          size={12}
+                                          color={tel ? '#15803D' : '#B45309'}
+                                        />
+                                        <Text
+                                          style={[
+                                            styles.advokatChipPhoneText,
+                                            !tel && styles.advokatChipPhoneTextEmpty,
+                                          ]}
+                                        >
+                                          {tel || 'No. WA belum diatur'}
+                                        </Text>
+                                      </View>
+                                    </TouchableOpacity>
+                                  );
+                                })}
+                              </View>
+                            ) : (
+                              <Text style={styles.noKolomPlaceholder}>
+                                Belum ada data advokat aktif di sistem. Klik "Kelola Advokat" untuk menambahkan.
+                              </Text>
+                            )}
+                          </View>
+
                           <Input
                             label="Advokat / Konselor Pendamping yang Ditugaskan"
                             placeholder="Contoh: Ahmad Dzuizzin, M.H. / Novi Fitriani, M.H."
                             value={advokatPendamping}
-                            onChangeText={setAdvokatPendamping}
+                            onChangeText={(val) => {
+                              setAdvokatPendamping(val);
+                              if (
+                                selectedAdvokatObj &&
+                                val.trim().toLowerCase() !==
+                                  String(selectedAdvokatObj.nama || '').trim().toLowerCase()
+                              ) {
+                                setAdvokatId(null);
+                              }
+                            }}
                             leftIcon={
                               <Ionicons
                                 name="person-outline"
@@ -1198,6 +1448,41 @@ export default function AdminDetailPengajuanScreen({ route, navigation }) {
                               />
                             }
                           />
+
+                          <View>
+                            <Input
+                              label="Nomor WhatsApp / Telepon Advokat"
+                              placeholder="Otomatis terisi saat memilih advokat (08xxx / +628xxx)"
+                              value={advokatTelepon}
+                              onChangeText={setAdvokatTelepon}
+                              keyboardType="phone-pad"
+                              leftIcon={
+                                <Ionicons
+                                  name="logo-whatsapp"
+                                  size={iconSizes.sm}
+                                  color={advokatTelepon ? '#15803D' : colors.muted}
+                                />
+                              }
+                              helperText="Nomor ini langsung digunakan pelapor saat menekan tombol Hubungi via WhatsApp / Telepon."
+                            />
+                            {advokatId &&
+                            advokatTelepon.trim() &&
+                            advokatTelepon.trim() !== extractAdvokatPhone(selectedAdvokatObj) ? (
+                              <TouchableOpacity
+                                style={styles.syncPhoneBtn}
+                                onPress={handleSimpanTeleponAdvokat}
+                                disabled={savingAdvokatTel}
+                                activeOpacity={0.8}
+                              >
+                                <Ionicons name="cloud-upload-outline" size={14} color={colors.primary} />
+                                <Text style={styles.syncPhoneBtnText}>
+                                  {savingAdvokatTel
+                                    ? 'Menyimpan ke profil advokat...'
+                                    : `Simpan nomor ini ke profil ${selectedAdvokatObj?.nama || 'advokat'}`}
+                                </Text>
+                              </TouchableOpacity>
+                            ) : null}
+                          </View>
 
                           <Input
                             label="Catatan Perkembangan & Tindak Lanjut Perkara"
@@ -2554,5 +2839,131 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     borderTopWidth: 1,
     borderTopColor: '#F1F5F9',
+  },
+  readOnlyAdvokatPhone: {
+    fontSize: 12,
+    color: '#15803D',
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  advokatPickerBox: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 12,
+    gap: 10,
+  },
+  advokatPickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  advokatPickerTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  advokatPickerSub: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  manageAdvokatBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  manageAdvokatBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  advokatPickerGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  advokatChipCard: {
+    minWidth: 155,
+    flexGrow: 1,
+    flexBasis: '47%',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    padding: 10,
+    gap: 4,
+  },
+  advokatChipCardActive: {
+    backgroundColor: '#EFF6FF',
+    borderColor: colors.primary,
+    borderWidth: 1.5,
+  },
+  advokatChipTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  advokatChipName: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  advokatChipNameActive: {
+    color: colors.primaryDark,
+  },
+  advokatChipSpec: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+  advokatChipPhoneBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginTop: 2,
+  },
+  advokatChipPhoneEmpty: {
+    backgroundColor: '#FEF3C7',
+  },
+  advokatChipPhoneText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#15803D',
+  },
+  advokatChipPhoneTextEmpty: {
+    color: '#B45309',
+  },
+  syncPhoneBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginTop: 6,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  syncPhoneBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: colors.primary,
   },
 });

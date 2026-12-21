@@ -14,6 +14,8 @@ class Advokat extends Model
         'spesialisasi',
         'bio',
         'kontak',
+        'telepon',
+        'email',
         'status_aktif',
     ];
 

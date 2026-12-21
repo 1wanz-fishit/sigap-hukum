@@ -9,7 +9,7 @@ export default function Header({ user = null }) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing.xs }]}>
+    <View style={[styles.container, { paddingTop: Math.max(insets.top + spacing.sm, spacing.base) }]}>
       <View style={styles.content}>
         <View style={styles.leftRow}>
           <View style={styles.logoBox}>

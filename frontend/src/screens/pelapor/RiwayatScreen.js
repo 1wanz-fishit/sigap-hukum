@@ -54,9 +54,14 @@ export default function RiwayatScreen() {
   };
 
   const getStatusInfo = (status) => {
-    const s = String(status || 'diajukan').toLowerCase();
+    let s = String(status || 'diajukan').toLowerCase();
+    if (s === 'diverifikasi') s = 'terverifikasi';
+    if (s === 'ditangani') s = 'penanganan';
     if (s === 'perlu_dilengkapi') {
       return { stepNum: 2, stepText: '(Perlu Dilengkapi)', label: 'Perlu Dilengkapi', badgeStatus: 'perlu_dilengkapi' };
+    }
+    if (s === 'dibatalkan') {
+      return { stepNum: 0, stepText: '(Dibatalkan)', label: 'Dibatalkan', badgeStatus: 'ditolak' };
     }
     if (s === 'ditolak' || s.includes('tolak')) {
       return { stepNum: 0, stepText: '(Ditolak)', label: 'Ditolak', badgeStatus: 'ditolak' };
@@ -94,7 +99,10 @@ export default function RiwayatScreen() {
     const statusInfo = getStatusInfo(item.status);
     const kategori = getJawabanValue(item, 'kategori');
     const kronologi = getJawabanValue(item, 'kronologi');
-    const progressPercent = Math.min(Math.max((statusInfo.stepNum / 5) * 100, 15), 100);
+    const isTerminated = statusInfo.stepNum === 0;
+    const progressPercent = isTerminated
+      ? 100
+      : Math.min(Math.max((statusInfo.stepNum / 5) * 100, 15), 100);
 
     return (
       <TouchableOpacity
@@ -119,12 +127,14 @@ export default function RiwayatScreen() {
                 statusInfo.badgeStatus === 'selesai' && styles.badgeSuccess,
                 statusInfo.badgeStatus === 'diproses' && styles.badgeProcess,
                 statusInfo.badgeStatus === 'ditolak' && styles.badgeReject,
+                statusInfo.badgeStatus === 'perlu_dilengkapi' && styles.badgeWarning,
               ]}>
                 <Text style={[
                   styles.customStatusText,
                   statusInfo.badgeStatus === 'selesai' && styles.badgeSuccessText,
                   statusInfo.badgeStatus === 'diproses' && styles.badgeProcessText,
                   statusInfo.badgeStatus === 'ditolak' && styles.badgeRejectText,
+                  statusInfo.badgeStatus === 'perlu_dilengkapi' && styles.badgeWarningText,
                 ]}>
                   {statusInfo.label}
                 </Text>
@@ -134,7 +144,13 @@ export default function RiwayatScreen() {
               
               {/* Mini Progress Bar */}
               <View style={styles.miniProgressBarTrack}>
-                <View style={[styles.miniProgressBarFill, { width: `${progressPercent}%` }]} />
+                <View
+                  style={[
+                    styles.miniProgressBarFill,
+                    { width: `${progressPercent}%` },
+                    isTerminated && { backgroundColor: colors.danger },
+                  ]}
+                />
               </View>
             </View>
           </View>
@@ -184,8 +200,21 @@ export default function RiwayatScreen() {
 
           {/* Footer Action Card */}
           <View style={styles.cardFooter}>
-            <Text style={styles.lihatDetailText}>Lihat Tracking & Perkembangan</Text>
-            <Ionicons name="arrow-forward" size={14} color={colors.primary} />
+            <Text
+              style={[
+                styles.lihatDetailText,
+                statusInfo.badgeStatus === 'perlu_dilengkapi' && { color: colors.goldDark },
+              ]}
+            >
+              {statusInfo.badgeStatus === 'perlu_dilengkapi'
+                ? 'Perlu Dilengkapi — Ketuk untuk Perbaiki'
+                : 'Lihat Tracking & Perkembangan'}
+            </Text>
+            <Ionicons
+              name="arrow-forward"
+              size={14}
+              color={statusInfo.badgeStatus === 'perlu_dilengkapi' ? colors.goldDark : colors.primary}
+            />
           </View>
         </Card>
       </TouchableOpacity>
@@ -343,6 +372,12 @@ const styles = StyleSheet.create({
   },
   badgeRejectText: {
     color: '#B91C1C',
+  },
+  badgeWarning: {
+    backgroundColor: colors.goldLight,
+  },
+  badgeWarningText: {
+    color: colors.goldDark,
   },
   stepCounterText: {
     fontSize: 10.5,

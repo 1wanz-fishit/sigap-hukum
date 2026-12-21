@@ -1,17 +1,20 @@
 import React from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AdminHomeScreen from '../screens/admin/AdminHomeScreen';
 import AdminPengajuanListScreen from '../screens/admin/AdminPengajuanListScreen';
 import DokumentasiScreen from '../screens/common/DokumentasiScreen';
 import AdvokatScreen from '../screens/common/AdvokatScreen';
 import AkunScreen from '../screens/umum/AkunScreen';
-import { colors, typography, iconSizes } from '../theme';
+import { colors, spacing, typography, iconSizes } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
 export default function AdminTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(8, insets.bottom);
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -22,13 +25,26 @@ export default function AdminTabs() {
           backgroundColor: colors.white,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 58 + bottomPad,
+          paddingTop: 8,
+          paddingBottom: bottomPad,
+          paddingHorizontal: spacing.sm,
+        },
+        tabBarItemStyle: {
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: 2,
+          paddingHorizontal: 2,
+          margin: 0,
+        },
+        tabBarIconStyle: {
+          marginBottom: 2,
         },
         tabBarLabelStyle: {
           fontSize: typography.size.xxs,
           fontWeight: typography.weight.medium,
+          margin: 0,
         },
       }}
     >
@@ -61,20 +77,12 @@ export default function AdminTabs() {
         component={AdminPengajuanListScreen}
         options={{
           tabBarLabel: 'Pengajuan',
-          tabBarLabelStyle: {
-            fontSize: typography.size.xxs,
-            fontWeight: typography.weight.bold,
-            color: colors.primary,
-            marginTop: 2,
-          },
-          tabBarIcon: ({ focused }) => (
-            <View style={[styles.centerButton, focused && styles.centerButtonActive]}>
-              <Ionicons
-                name={focused ? 'document-text' : 'document-text-outline'}
-                size={26}
-                color={colors.white}
-              />
-            </View>
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'document-text' : 'document-text-outline'}
+              size={iconSizes.md}
+              color={color}
+            />
           ),
         }}
       />
@@ -109,36 +117,3 @@ export default function AdminTabs() {
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  centerButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: -16,
-    borderWidth: 3,
-    borderColor: colors.white,
-    ...Platform.select({
-      ios: {
-        shadowColor: colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
-        shadowRadius: 5,
-      },
-      android: {
-        elevation: 6,
-      },
-      web: {
-        boxShadow: '0 4px 10px rgba(0, 32, 130, 0.35)',
-      },
-    }),
-  },
-  centerButtonActive: {
-    backgroundColor: colors.primaryDark,
-    borderColor: colors.gold,
-    borderWidth: 3,
-  },
-});

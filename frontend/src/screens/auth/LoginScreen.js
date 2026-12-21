@@ -95,7 +95,7 @@ export default function LoginScreen({ navigation }) {
         >
           <View style={styles.brandRow}>
             <View style={styles.logosContainer}>
-              <Logo size={58} style={styles.logo} />
+              <Logo size={64} style={styles.logo} />
               <View style={styles.logoDivider} />
               <Image source={LOGO_UINSSC} style={styles.uinLogo} resizeMode="contain" />
             </View>
@@ -104,7 +104,7 @@ export default function LoginScreen({ navigation }) {
               Layanan Bantuan Hukum Resmi PKBH UINSSC
             </Text>
             <View style={styles.campusBadge}>
-              <Ionicons name="school" size={13} color={colors.primary} />
+              <Ionicons name="school" size={14} color={colors.primary} />
               <Text style={styles.campusBadgeText}>Terintegrasi Portal UINSSC</Text>
             </View>
           </View>
@@ -275,12 +275,12 @@ const styles = StyleSheet.create({
   },
   logoDivider: {
     width: 1.5,
-    height: 38,
-    backgroundColor: colors.borderLight,
+    height: 44,
+    backgroundColor: colors.border,
   },
   uinLogo: {
-    width: 58,
-    height: 58,
+    width: 64,
+    height: 64,
   },
   title: {
     fontSize: typography.size.xxl,
@@ -298,17 +298,19 @@ const styles = StyleSheet.create({
   campusBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
     borderRadius: radius.full,
     marginTop: spacing.sm,
-    gap: 4,
+    gap: 6,
   },
   campusBadgeText: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
-    color: colors.primary,
+    fontWeight: typography.weight.bold,
+    color: colors.primaryDark,
   },
   errorBox: {
     flexDirection: 'row',

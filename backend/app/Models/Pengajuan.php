@@ -47,7 +47,7 @@ class Pengajuan extends Model
         'user_id', 'no_tiket', 'jenis_layanan', 'jenis_bantuan', 'kategori',
         'kronologi', 'dokumen_bukti', 'sumber', 'diinput_oleh', 'status',
         'catatan_revisi', 'kolom_revisi', 'alasan_tolak', 'alasan_batal',
-        'catatan_admin', 'advokat_pendamping',
+        'catatan_admin', 'advokat_pendamping', 'advokat_id', 'advokat_telepon',
     ];
 
     protected $casts = [
@@ -72,6 +72,11 @@ class Pengajuan extends Model
     public function diinputOleh()
     {
         return $this->belongsTo(User::class, 'diinput_oleh');
+    }
+
+    public function advokat()
+    {
+        return $this->belongsTo(Advokat::class, 'advokat_id');
     }
 
     public function penugasan()

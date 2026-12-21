@@ -68,9 +68,9 @@ export default function BerandaContent() {
         setProfil({
           ...DEFAULT_PROFIL_PKBH,
           ...data,
-          nama_ketua: data.nama_ketua || DEFAULT_PROFIL_PKBH.nama_ketua,
-          jabatan_ketua: data.jabatan_ketua || DEFAULT_PROFIL_PKBH.jabatan_ketua,
-          sambutan: data.sambutan || DEFAULT_PROFIL_PKBH.sambutan,
+          nama_ketua: data.nama_ketua ?? DEFAULT_PROFIL_PKBH.nama_ketua,
+          jabatan_ketua: data.jabatan_ketua ?? DEFAULT_PROFIL_PKBH.jabatan_ketua,
+          sambutan: data.sambutan !== undefined && data.sambutan !== null ? data.sambutan : DEFAULT_PROFIL_PKBH.sambutan,
           tentang: data.tentang || DEFAULT_PROFIL_PKBH.tentang,
           visi: data.visi || DEFAULT_PROFIL_PKBH.visi,
           misi: data.misi || DEFAULT_PROFIL_PKBH.misi,
@@ -359,16 +359,42 @@ export default function BerandaContent() {
                 </Text>
               </View>
 
-              <Text style={styles.sambutanText} numberOfLines={5}>
-                {profil?.sambutan || DEFAULT_PROFIL_PKBH.sambutan}
-              </Text>
-              <Button
-                title="Selengkapnya"
-                variant="secondary"
-                size="sm"
-                onPress={handleOpenSambutan}
-                style={styles.selengkapnyaBtn}
-              />
+              {(() => {
+                const rawSambutan = String(profil?.sambutan ?? DEFAULT_PROFIL_PKBH.sambutan ?? '').trim();
+                const hasLongSambutan =
+                  rawSambutan.length >= 220 || rawSambutan.split('\n').length >= 5;
+
+                if (!rawSambutan) {
+                  return (
+                    <Text style={styles.sambutanText}>
+                      Sambutan resmi Ketua PKBH UINSSC belum tersedia.
+                    </Text>
+                  );
+                }
+
+                return (
+                  <>
+                    <Text
+                      style={[
+                        styles.sambutanText,
+                        !hasLongSambutan && { marginBottom: 0 },
+                      ]}
+                      numberOfLines={hasLongSambutan ? 5 : undefined}
+                    >
+                      {rawSambutan}
+                    </Text>
+                    {hasLongSambutan ? (
+                      <Button
+                        title="Selengkapnya"
+                        variant="secondary"
+                        size="sm"
+                        onPress={handleOpenSambutan}
+                        style={styles.selengkapnyaBtn}
+                      />
+                    ) : null}
+                  </>
+                );
+              })()}
             </Card>
           )}
         </View>
@@ -446,50 +472,66 @@ export default function BerandaContent() {
           </Card>
 
           {/* Daftar Anggota Per Kelompok */}
-          {Object.keys(groupedStruktur).map((kelompok) => (
-            <View key={kelompok} style={styles.groupContainer}>
-              <Text style={styles.groupTitle}>{kelompok}</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.memberHorizontalList}
-              >
-                {groupedStruktur[kelompok].map((item) => {
-                  const isKetuaPerson =
-                    item.isKetua || (item.nama && item.nama.toLowerCase().includes('khoirudin'));
-                  const memberPhoto = item.foto_url
-                    ? { uri: item.foto_url }
-                    : isKetuaPerson
-                    ? DEFAULT_FOTO_KETUA
-                    : null;
+          {Object.keys(groupedStruktur).map((kelompok) => {
+            const members = groupedStruktur[kelompok] || [];
+            const useHorizontalScroll = members.length > 3;
 
-                  return (
-                    <View key={item.id || item.nama} style={styles.memberCard}>
-                      <View style={styles.memberAvatarContainer}>
-                        {memberPhoto ? (
-                          <Image
-                            source={memberPhoto}
-                            style={styles.memberAvatar}
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <View style={styles.memberAvatarFallback}>
-                            <Ionicons name="person" size={iconSizes.xl} color={colors.primary} />
-                          </View>
-                        )}
+            const renderMemberCard = (item, isStaticRow) => {
+              const isKetuaPerson =
+                item.isKetua || (item.nama && item.nama.toLowerCase().includes('khoirudin'));
+              const memberPhoto = item.foto_url
+                ? { uri: item.foto_url }
+                : isKetuaPerson
+                ? DEFAULT_FOTO_KETUA
+                : null;
+
+              return (
+                <View
+                  key={item.id || item.nama}
+                  style={[styles.memberCard, isStaticRow && styles.memberCardStatic]}
+                >
+                  <View style={styles.memberAvatarContainer}>
+                    {memberPhoto ? (
+                      <Image
+                        source={memberPhoto}
+                        style={styles.memberAvatar}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.memberAvatarFallback}>
+                        <Ionicons name="person" size={iconSizes.xl} color={colors.primary} />
                       </View>
-                      <Text style={styles.memberName} numberOfLines={2}>
-                        {item.nama}
-                      </Text>
-                      <Text style={styles.memberJabatan} numberOfLines={2}>
-                        {item.jabatan}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          ))}
+                    )}
+                  </View>
+                  <Text style={styles.memberName} numberOfLines={2}>
+                    {item.nama}
+                  </Text>
+                  <Text style={styles.memberJabatan} numberOfLines={2}>
+                    {item.jabatan}
+                  </Text>
+                </View>
+              );
+            };
+
+            return (
+              <View key={kelompok} style={styles.groupContainer}>
+                <Text style={styles.groupTitle}>{kelompok}</Text>
+                {useHorizontalScroll ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.memberHorizontalList}
+                  >
+                    {members.map((item) => renderMemberCard(item, false))}
+                  </ScrollView>
+                ) : (
+                  <View style={styles.memberStaticRow}>
+                    {members.map((item) => renderMemberCard(item, true))}
+                  </View>
+                )}
+              </View>
+            );
+          })}
         </View>
 
         {/* ======================================================== */}
@@ -785,6 +827,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingRight: spacing.base,
   },
+  memberStaticRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    width: '100%',
+  },
   memberCard: {
     width: 120,
     alignItems: 'center',
@@ -794,6 +841,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderLight,
     ...shadows.light,
+  },
+  memberCardStatic: {
+    width: undefined,
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: spacing.xs,
   },
   memberAvatarContainer: {
     width: 64,

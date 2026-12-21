@@ -54,17 +54,25 @@ export default function AdminPengaturanFormScreen({ route, navigation }) {
         catatan: catatan.trim(),
       });
 
-      Alert.alert('Sukses', 'Perubahan disimpan', [
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack(),
-        },
-      ]);
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+        window.alert('Pengaturan formulir berhasil disimpan.');
+        navigation.goBack();
+      } else {
+        Alert.alert('Sukses', 'Perubahan disimpan', [
+          {
+            text: 'OK',
+            onPress: () => navigation.goBack(),
+          },
+        ]);
+      }
     } catch (err) {
-      Alert.alert(
-        'Gagal Menyimpan',
-        err.friendlyMessage || err.message || 'Terjadi gangguan saat menyimpan pengaturan formulir.'
-      );
+      const msg =
+        err.friendlyMessage || err.message || 'Terjadi gangguan saat menyimpan pengaturan formulir.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+        window.alert(`Gagal Menyimpan: ${msg}`);
+      } else {
+        Alert.alert('Gagal Menyimpan', msg);
+      }
     } finally {
       setSaving(false);
     }

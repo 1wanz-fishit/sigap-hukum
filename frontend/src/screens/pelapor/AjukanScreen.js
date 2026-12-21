@@ -7,6 +7,7 @@ import {
   ScrollView,
   TouchableOpacity,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Alert,
 } from 'react-native';
@@ -25,36 +26,51 @@ import Badge from '../../components/Badge';
 import Skeleton from '../../components/Skeleton';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import FeedbackModal from '../../components/FeedbackModal';
 import { colors, radius, spacing, typography, iconSizes, shadows } from '../../theme';
 
 const FIELD_LABELS = {
   jenis_layanan: 'Jenis Layanan',
-  kategori: 'Kategori Kasus',
+  kategori: 'Kasus / Kategori',
   judul: 'Judul Permohonan / Kasus',
-  kronologi: 'Kronologi Kasus',
+  kronologi: 'Kronologi singkat',
   nama: 'Nama Lengkap',
-  nama_lengkap: 'Nama Lengkap',
-  email: 'Alamat Email',
-  telepon: 'Nomor Telepon / WhatsApp',
-  no_hp: 'Nomor Telepon / WhatsApp',
-  alamat: 'Alamat Domisili',
-  ktp: 'Foto / Pindaian KTP',
-  sktm: 'Surat Keterangan Tidak Mampu (SKTM)',
-  dokumen_pendukung: 'Dokumen Pendukung Perkara',
+  nama_lengkap: 'Nama lengkap',
+  umur: 'Umur',
+  jenis_kelamin: 'Jenis kelamin',
+  pekerjaan: 'Pekerjaan / status',
+  email: 'Email',
+  no_telepon: 'No. telepon',
+  telepon: 'No. telepon',
+  no_hp: 'No. telepon',
+  alamat: 'Alamat',
+  tanggal_kejadian: 'Tanggal Kejadian / Perkara',
+  saran_diminta: 'Saran yang diminta',
+  bantuan_hukum: 'Bantuan hukum yang dibutuhkan',
+  ktp: 'Upload KTP',
+  sktm: 'Upload SKTM',
+  dokumen_pendukung: 'Dokumen pendukung',
 };
 
-function formatValidationError(serverErrors, defaultMsg) {
+function formatValidationError(serverErrors, defaultMsg, fields = []) {
   if (!serverErrors || typeof serverErrors !== 'object') {
     return defaultMsg || 'Terdapat kolom wajib yang belum diisi.';
   }
+
+  const fieldLabelMap = { ...FIELD_LABELS };
+  (fields || []).forEach((f) => {
+    if (f?.kunci && f?.label) {
+      fieldLabelMap[f.kunci] = f.label;
+    }
+  });
 
   const missingList = [];
   const otherList = [];
 
   Object.entries(serverErrors).forEach(([key, msgs]) => {
     const rawMsg = Array.isArray(msgs) ? msgs[0] : String(msgs);
-    const cleanKey = key.replace(/^(jawaban\.|berkas\.)/, '');
-    const label = FIELD_LABELS[cleanKey] || cleanKey.replace(/_/g, ' ');
+    const cleanKey = key.replace(/^(jawaban\.|berkas\.)/, '').replace(/\.\d+$/, '');
+    const label = fieldLabelMap[cleanKey] || cleanKey.replace(/_/g, ' ');
 
     if (
       rawMsg.toLowerCase().includes('required') ||
@@ -88,6 +104,17 @@ function formatValidationError(serverErrors, defaultMsg) {
   return defaultMsg || 'Terdapat data formulir yang tidak sesuai ketentuan.';
 }
 
+function buildInitialValues(userObj, kategori = 'Perdata') {
+  return {
+    kategori: kategori || 'Perdata',
+    email: userObj?.email || '',
+    nama_lengkap: userObj?.nama || '',
+    ...(userObj?.no_telepon || userObj?.telepon
+      ? { no_telepon: userObj.no_telepon || userObj.telepon }
+      : {}),
+  };
+}
+
 export default function AjukanScreen({ route }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -105,15 +132,33 @@ export default function AjukanScreen({ route }) {
 
   // Form Configuration dari API GET /form-pengajuan
   const [formConfig, setFormConfig] = useState(null);
+  const formConfigRef = useRef(null);
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [configError, setConfigError] = useState(null);
 
   // Form Values & Files State (Tidak boleh hilang bila gagal)
-  const [formValues, setFormValues] = useState({
-    kategori: 'Perdata',
-  });
+  const [formValues, setFormValues] = useState(() => buildInitialValues(user, 'Perdata'));
   const [formFiles, setFormFiles] = useState({});
   const [formErrors, setFormErrors] = useState({});
+  const [submitError, setSubmitError] = useState(null);
+
+  // Modal Feedback agar notifikasi error tampil di Web & Mobile
+  const [feedbackModal, setFeedbackModal] = useState({
+    visible: false,
+    title: '',
+    message: '',
+    type: 'warning',
+  });
+
+  const showNotice = (title, message, type = 'warning') => {
+    setSubmitError(message);
+    setFeedbackModal({
+      visible: true,
+      title,
+      message,
+      type,
+    });
+  };
 
   // Honeypot anti-bot protection state
   const [hpField, setHpField] = useState('');
@@ -121,6 +166,7 @@ export default function AjukanScreen({ route }) {
   // Submission State
   const [submitting, setSubmitting] = useState(false);
   const [successData, setSuccessData] = useState(null);
+  const [submissionOverlayVisible, setSubmissionOverlayVisible] = useState(false);
   const [downloadingSuccessPdf, setDownloadingSuccessPdf] = useState(false);
 
   const handleUnduhFormulirSukses = async () => {
@@ -129,16 +175,21 @@ export default function AjukanScreen({ route }) {
     try {
       const mergedData = {
         ...successData,
+        pengaturan: formConfig?.pengaturan || null,
+        fields: formConfig?.fields || [],
+        formValues,
+        localFiles: formFiles,
+        user,
         nama_lengkap: formValues.nama_lengkap || user?.nama,
         email: formValues.email || user?.email,
-        telepon: formValues.telepon || user?.telepon,
-        nik: formValues.nik || user?.nik,
+        no_telepon: formValues.no_telepon || formValues.telepon || user?.no_telepon || user?.telepon,
         alamat: formValues.alamat,
-        jawaban: formValues,
-        berkas: formFiles,
-        jenis_layanan: selectedLayanan,
-        kategori: selectedKategori || formValues.kategori || 'Perdata',
-        kronologi: formValues.kronologi,
+        jenis_layanan: successData.jenis_layanan || selectedLayanan,
+        jenis_bantuan:
+          successData.jenis_bantuan ||
+          (selectedLayanan === 'bantuan_hukum' ? jenisBantuan : null),
+        kategori: successData.kategori || selectedKategori || formValues.kategori || 'Perdata',
+        kronologi: successData.kronologi || formValues.kronologi,
       };
       await unduhFormulirPdfPelapor(mergedData);
     } finally {
@@ -146,19 +197,26 @@ export default function AjukanScreen({ route }) {
     }
   };
 
-  // Muat konfigurasi form tiap kali layar dibuka
+  // Muat konfigurasi form tanpa mereset tampilan bila sudah dimuat sebelumnya
   const loadFormConfig = useCallback(async () => {
     try {
-      setLoadingConfig(true);
+      if (!formConfigRef.current) {
+        setLoadingConfig(true);
+      }
       setConfigError(null);
       const data = await getFormPengajuan();
       if (data && Array.isArray(data.fields) && data.fields.length > 0) {
+        formConfigRef.current = data;
         setFormConfig(data);
       } else {
-        setFormConfig({ pengaturan: {}, fields: [] });
+        const emptyCfg = { pengaturan: {}, fields: [] };
+        formConfigRef.current = emptyCfg;
+        setFormConfig(emptyCfg);
       }
     } catch (err) {
-      setConfigError(err.friendlyMessage || 'Gagal memuat konfigurasi formulir.');
+      if (!formConfigRef.current) {
+        setConfigError(err.friendlyMessage || 'Gagal memuat konfigurasi formulir.');
+      }
     } finally {
       setLoadingConfig(false);
     }
@@ -176,24 +234,37 @@ export default function AjukanScreen({ route }) {
       const paramJenis = String(route.params.jenis).toLowerCase();
       if (paramJenis.includes('konsultasi')) {
         setSelectedLayanan('konsultasi');
-        setCurrentStep(2);
       } else if (paramJenis.includes('pengaduan')) {
         setSelectedLayanan('pengaduan');
-        setCurrentStep(2);
       } else if (paramJenis.includes('bantuan')) {
         setSelectedLayanan('bantuan_hukum');
-        setCurrentStep(2);
       }
+      setSuccessData(null);
+      setFormErrors({});
+      setSubmitError(null);
+      setCurrentStep(2);
+      navigation.setParams({ jenis: undefined });
     }
-  }, [route?.params?.jenis]);
+  }, [route?.params?.jenis, navigation]);
 
   // Isi nilai awal (default) untuk email, nama_lengkap, dan kategori dari user
   useEffect(() => {
     setFormValues((prev) => ({
       ...prev,
       kategori: prev.kategori || selectedKategori || 'Perdata',
-      email: prev.email !== undefined ? prev.email : user?.email || '',
-      nama_lengkap: prev.nama_lengkap !== undefined ? prev.nama_lengkap : user?.nama || '',
+      email: prev.email !== undefined && prev.email !== '' ? prev.email : user?.email || '',
+      nama_lengkap:
+        prev.nama_lengkap !== undefined && prev.nama_lengkap !== ''
+          ? prev.nama_lengkap
+          : user?.nama || '',
+      ...(user?.no_telepon || user?.telepon
+        ? {
+            no_telepon:
+              prev.no_telepon !== undefined && prev.no_telepon !== ''
+                ? prev.no_telepon
+                : user.no_telepon || user.telepon,
+          }
+        : {}),
     }));
   }, [user, selectedKategori]);
 
@@ -202,6 +273,7 @@ export default function AjukanScreen({ route }) {
     if (kunci === 'kategori') {
       setSelectedKategori(val || 'Perdata');
     }
+    setSubmitError(null);
     setFormValues((prev) => ({ ...prev, [kunci]: val }));
     // Hapus error kolom yang bersangkutan jika ada
     if (formErrors[kunci] || formErrors[`jawaban.${kunci}`]) {
@@ -216,6 +288,7 @@ export default function AjukanScreen({ route }) {
 
   // Handler Berkas
   const handleFilesChange = (kunci, filesResult) => {
+    setSubmitError(null);
     setFormFiles((prev) => ({ ...prev, [kunci]: filesResult }));
     if (formErrors[kunci] || formErrors[`berkas.${kunci}`]) {
       setFormErrors((prev) => {
@@ -240,12 +313,12 @@ export default function AjukanScreen({ route }) {
 
     fields.forEach((field) => {
       let val = formValues[field.kunci];
-      // Pastikan kategori memiliki nilai default dan tidak kosong
       if (field.kunci === 'kategori') {
         val = val || selectedKategori || 'Perdata';
       }
 
       const fl = formFiles[field.kunci];
+      const trimmedVal = val !== undefined && val !== null ? String(val).trim() : '';
 
       // Validasi wajib
       if (field.wajib) {
@@ -260,35 +333,53 @@ export default function AjukanScreen({ route }) {
             }
           }
         } else {
-          if (!val || !String(val).trim()) {
+          if (!trimmedVal) {
             errors[field.kunci] = `${field.label} wajib diisi.`;
           }
         }
       }
 
       // Validasi minimal 10 karakter untuk kronologi kasus
-      if (field.kunci === 'kronologi') {
-        const textKronologi = String(val || '').trim();
-        if (!textKronologi || textKronologi.length < 10) {
+      if (field.kunci === 'kronologi' && (field.wajib || trimmedVal)) {
+        if (!trimmedVal || trimmedVal.length < 10) {
           errors[field.kunci] = 'Uraian kronologi minimal 10 karakter.';
         }
       }
 
       // Validasi format email
-      if (field.tipe === 'email' && val && String(val).trim()) {
+      if (field.tipe === 'email' && trimmedVal) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(String(val).trim())) {
+        if (!emailRegex.test(trimmedVal)) {
           errors[field.kunci] = 'Format alamat email tidak valid.';
         }
       }
 
+      // Validasi nomor telepon format Indonesia (diawali 08 atau +62, minimal 9 digit)
+      if (field.tipe === 'telepon' && trimmedVal) {
+        const cleanDigits = trimmedVal.replace(/[\s\-]/g, '');
+        if (
+          trimmedVal.length < 9 ||
+          trimmedVal.length > 20 ||
+          !/^(08\d{7,15}|\+62\d{8,15})$/.test(cleanDigits)
+        ) {
+          errors[field.kunci] = 'Nomor telepon harus berformat Indonesia (diawali 08 atau +62, minimal 9 digit angka).';
+        }
+      }
+
+      // Validasi angka
+      if (field.tipe === 'angka' && trimmedVal) {
+        if (!/^\d+$/.test(trimmedVal) || parseInt(trimmedVal, 10) < 0) {
+          errors[field.kunci] = `${field.label} harus berupa angka bulat positif.`;
+        }
+      }
+
       // Validasi format tanggal YYYY-MM-DD
-      if (field.tipe === 'tanggal' && val && String(val).trim()) {
+      if (field.tipe === 'tanggal' && trimmedVal) {
         const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-        if (!dateRegex.test(String(val).trim())) {
+        if (!dateRegex.test(trimmedVal)) {
           errors[field.kunci] = 'Format tanggal harus YYYY-MM-DD (contoh: 2026-10-25).';
         } else {
-          const parsed = Date.parse(String(val).trim());
+          const parsed = Date.parse(trimmedVal);
           if (isNaN(parsed)) {
             errors[field.kunci] = 'Tanggal tidak valid.';
           }
@@ -322,21 +413,19 @@ export default function AjukanScreen({ route }) {
 
   // Kirim Pengajuan
   const handleKirimPengajuan = async () => {
-    if (!formConfig || !formConfig.fields) return;
+    if (submitting || !formConfig || !formConfig.fields) return;
 
     // 1. Validasi lokal
     const localErrors = validateFormLocally(formConfig.fields);
     if (Object.keys(localErrors).length > 0) {
       setFormErrors(localErrors);
       scrollToFirstError(localErrors, formConfig.fields);
-      if (localErrors.kronologi) {
-        Alert.alert('Periksa Formulir', 'Uraian kronologi minimal 10 karakter.');
-      } else {
-        Alert.alert(
-          'Periksa Formulir',
-          'Mohon lengkapi seluruh kolom wajib bertanda bintang (*) sebelum mengirim.'
-        );
-      }
+      const firstErrMsg = Object.values(localErrors)[0];
+      showNotice(
+        'Periksa Formulir',
+        localErrors.kronologi || firstErrMsg || 'Mohon lengkapi seluruh kolom wajib bertanda bintang (*) sebelum mengirim.',
+        'warning'
+      );
       return;
     }
 
@@ -353,69 +442,27 @@ export default function AjukanScreen({ route }) {
           animated: true,
         });
       }
-      Alert.alert('Periksa Formulir', 'Uraian kronologi minimal 10 karakter.');
+      showNotice('Periksa Formulir', 'Uraian kronologi minimal 10 karakter.', 'warning');
       return;
     }
 
     try {
       setSubmitting(true);
       setFormErrors({});
+      setSubmitError(null);
 
-      // 2. Susun data dengan fallback cerdas agar tidak ada yang undefined / null
-      const layananInfo = getLayananInfo(selectedLayanan);
+      // 2. Susun data dengan fallback cerdas
       const VALID_LAYANAN = ['konsultasi', 'pengaduan', 'bantuan_hukum'];
       const rawJenisLayanan = String(selectedLayanan || 'pengaduan').toLowerCase().trim();
       const cleanJenisLayanan = VALID_LAYANAN.includes(rawJenisLayanan) ? rawJenisLayanan : 'pengaduan';
 
       const finalKategori = String(selectedKategori || formValues.kategori || 'Perdata').trim();
-      const fallbackJudul =
-        (formValues.judul && String(formValues.judul).trim()) ||
-        `Permohonan ${layananInfo.judul} - ${finalKategori}`;
       const finalKronologi = kronologiTeks;
 
       const namaVal = (formValues.nama_lengkap || user?.nama || '').trim();
       const emailVal = (formValues.email || user?.email || '').trim();
-      const teleponVal = (formValues.telepon || '').trim();
+      const teleponVal = (formValues.no_telepon || formValues.telepon || formValues.no_hp || '').trim();
       const alamatVal = (formValues.alamat || '').trim();
-
-      // Cari berkas lampiran untuk dokumen_bukti (opsional)
-      let fileAttachment = null;
-      if (formFiles.dokumen_bukti && formFiles.dokumen_bukti.uri) {
-        fileAttachment = formFiles.dokumen_bukti;
-      } else if (formFiles.ktp && formFiles.ktp.uri) {
-        fileAttachment = formFiles.ktp;
-      } else if (formFiles.dokumen_pendukung) {
-        if (Array.isArray(formFiles.dokumen_pendukung) && formFiles.dokumen_pendukung.length > 0) {
-          fileAttachment = formFiles.dokumen_pendukung[0];
-        } else if (formFiles.dokumen_pendukung.uri) {
-          fileAttachment = formFiles.dokumen_pendukung;
-        }
-      } else {
-        const anyKey = Object.keys(formFiles).find(
-          (k) => formFiles[k]?.uri || (Array.isArray(formFiles[k]) && formFiles[k].length > 0)
-        );
-        if (anyKey) {
-          const it = formFiles[anyKey];
-          fileAttachment = Array.isArray(it) ? it[0] : it;
-        }
-      }
-
-      const dataPayload = {
-        jenis_layanan: cleanJenisLayanan,
-        kategori: finalKategori,
-        judul: fallbackJudul,
-        kronologi: finalKronologi,
-        nama_lengkap: namaVal,
-        email: emailVal,
-        hp_field: hpField,
-      };
-      if (cleanJenisLayanan === 'bantuan_hukum') {
-        dataPayload.jenis_bantuan = String(jenisBantuan || 'non_litigasi').toLowerCase().trim();
-      }
-      if (fileAttachment?.name) {
-        dataPayload.dokumen_bukti = fileAttachment.name;
-      }
-      console.log('Payload Pengajuan:', dataPayload);
 
       // 3. Susun FormData sesuai spesifikasi API Laravel PengajuanController
       const formData = new FormData();
@@ -423,7 +470,7 @@ export default function AjukanScreen({ route }) {
       // Honeypot field (selalu string kosong "" untuk pengisian oleh manusia)
       formData.append('hp_field', hpField);
 
-      // Field wajib utama (top-level) diekstrak dan di-append secara eksplisit
+      // Field wajib utama
       formData.append('jenis_layanan', cleanJenisLayanan);
       if (cleanJenisLayanan === 'bantuan_hukum') {
         const cleanJenisBantuan = String(jenisBantuan || 'non_litigasi').toLowerCase().trim();
@@ -432,56 +479,17 @@ export default function AjukanScreen({ route }) {
           ['litigasi', 'non_litigasi'].includes(cleanJenisBantuan) ? cleanJenisBantuan : 'non_litigasi'
         );
       }
-      formData.append('kategori', finalKategori);
-      formData.append('judul', fallbackJudul);
-      formData.append('kronologi', finalKronologi);
 
-      // dokumen_bukti (file attachment opsional jika ada)
-      if (fileAttachment && fileAttachment.uri) {
-        await appendFileToFormData(formData, 'dokumen_bukti', fileAttachment);
-      }
-
-      if (namaVal) {
-        formData.append('nama_lengkap', namaVal);
-        formData.append('nama', namaVal);
-      }
-      if (emailVal) formData.append('email', emailVal);
-      if (teleponVal) {
-        formData.append('telepon', teleponVal);
-        formData.append('no_telepon', teleponVal);
-        formData.append('no_hp', teleponVal);
-      }
-      if (alamatVal) formData.append('alamat', alamatVal);
-
-      // Loop seluruh kolom konfigurasi form dinamis secara async
+      // Loop seluruh kolom konfigurasi form dinamis secara async (tanpa duplikasi berkas)
       for (const f of formConfig.fields) {
         if (f.tipe !== 'berkas') {
           let val = '';
-          if (f.kunci === 'judul') val = fallbackJudul;
-          else if (f.kunci === 'kategori') val = finalKategori;
+          if (f.kunci === 'kategori') val = finalKategori;
           else if (f.kunci === 'kronologi') val = finalKronologi;
           else if (formValues[f.kunci] !== undefined && formValues[f.kunci] !== null) {
             val = String(formValues[f.kunci]).trim();
           }
 
-          // Top-level append
-          if (
-            ![
-              'jenis_layanan',
-              'jenis_bantuan',
-              'kategori',
-              'judul',
-              'kronologi',
-              'nama_lengkap',
-              'nama',
-              'email',
-              'telepon',
-              'alamat',
-            ].includes(f.kunci)
-          ) {
-            formData.append(f.kunci, val);
-          }
-          // Nested append
           formData.append(`jawaban[${f.kunci}]`, val);
         } else {
           // Berkas (kompatibel Web & Mobile Native via appendFileToFormData)
@@ -490,34 +498,31 @@ export default function AjukanScreen({ route }) {
             for (const item of fileData) {
               if (item?.uri) {
                 await appendFileToFormData(formData, `berkas[${f.kunci}][]`, item);
-                await appendFileToFormData(formData, `${f.kunci}[]`, item);
               }
             }
           } else if (fileData && fileData.uri) {
             await appendFileToFormData(formData, `berkas[${f.kunci}]`, fileData);
-            await appendFileToFormData(formData, f.kunci, fileData);
           }
         }
       }
 
-      // Raw data untuk store lokal jika offline
+      // Raw data untuk fallback offline & salinan lokal
       const rawData = {
         jenis_layanan: cleanJenisLayanan,
         jenis_bantuan: cleanJenisLayanan === 'bantuan_hukum' ? String(jenisBantuan || 'non_litigasi').toLowerCase() : null,
         kategori: finalKategori,
-        judul: fallbackJudul,
         kronologi: finalKronologi,
         hp_field: hpField,
         jawaban: {
           ...formValues,
           kategori: finalKategori,
-          judul: fallbackJudul,
           kronologi: finalKronologi,
         },
         berkas: formFiles,
         fields: formConfig.fields,
         email: emailVal,
         nama_lengkap: namaVal,
+        no_telepon: teleponVal,
         telepon: teleponVal,
         alamat: alamatVal,
         nim_nip: user?.nim_nip || null,
@@ -525,9 +530,11 @@ export default function AjukanScreen({ route }) {
 
       const result = await kirimPengajuan(formData, rawData);
 
-      // Tampilkan layar sukses
+      // Tampilkan layar sukses & overlay konfirmasi menunggu admin
+      setSubmitError(null);
       setSuccessData(result);
       setCurrentStep(3);
+      setSubmissionOverlayVisible(true);
     } catch (err) {
       if (err.response && err.response.status === 422) {
         const serverErrors = err.response.data?.errors || {};
@@ -535,13 +542,15 @@ export default function AjukanScreen({ route }) {
         scrollToFirstError(serverErrors, formConfig.fields);
         const specificErrorMsg = formatValidationError(
           serverErrors,
-          err.friendlyMessage || err.response.data?.message
+          err.friendlyMessage || err.response.data?.message,
+          formConfig.fields
         );
-        Alert.alert('Periksa Kolom Wajib', specificErrorMsg);
+        showNotice('Periksa Kolom Wajib', specificErrorMsg, 'warning');
       } else {
-        Alert.alert(
+        showNotice(
           'Gagal Mengirim',
-          err.friendlyMessage || err.message || 'Terjadi gangguan koneksi saat mengirim formulir.'
+          err.friendlyMessage || err.message || 'Terjadi gangguan saat mengirim formulir.',
+          'error'
         );
       }
     } finally {
@@ -640,6 +649,7 @@ export default function AjukanScreen({ route }) {
             size="lg"
             icon={<Ionicons name="time-outline" size={iconSizes.sm} color={colors.white} />}
             onPress={() => {
+              setSubmissionOverlayVisible(false);
               setCurrentStep(1);
               setSuccessData(null);
               navigation.navigate('Riwayat');
@@ -652,15 +662,68 @@ export default function AjukanScreen({ route }) {
             variant="secondary"
             size="md"
             onPress={() => {
+              setSubmissionOverlayVisible(false);
               setCurrentStep(1);
               setSuccessData(null);
-              setFormValues({});
+              setSubmitError(null);
+              setFormValues(buildInitialValues(user, 'Perdata'));
               setFormFiles({});
               setFormErrors({});
             }}
             style={styles.successBtnSecondary}
           />
         </ScrollView>
+
+        {/* Overlay Notifikasi Selesai Pengisian & Menunggu Konfirmasi Admin */}
+        <Modal
+          visible={submissionOverlayVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setSubmissionOverlayVisible(false)}
+        >
+          <View style={styles.completionOverlay}>
+            <View style={styles.completionCard}>
+              <View style={styles.completionTopStrip} />
+
+              <View style={styles.completionHeroIconOuter}>
+                <View style={styles.completionHeroIconInner}>
+                  <Ionicons name="checkmark-done-circle" size={44} color={colors.badgeSuccessText} />
+                </View>
+              </View>
+
+              <View style={styles.completionStageBadge}>
+                <Ionicons name="hourglass-outline" size={13} color={colors.primary} />
+                <Text style={styles.completionStageBadgeText}>
+                  TAHAP PENGISIAN SELESAI • MENUNGGU ADMIN
+                </Text>
+              </View>
+
+              <Text style={styles.completionTitle}>Permohonan Berhasil Dikirim!</Text>
+
+              <Text style={styles.completionMessage}>
+                Seluruh tahapan pengisian formulir telah selesai. Sekarang tinggal menunggu verifikasi dan konfirmasi dari tim admin PKBH UINSSC.
+              </Text>
+
+              <View style={styles.completionTicketBox}>
+                <Text style={styles.completionTicketLabel}>Nomor Tiket Perkara Anda</Text>
+                <Text style={styles.completionTicketNumber}>
+                  #{successData.no_tiket || 'PKBH-TERDAFTAR'}
+                </Text>
+              </View>
+
+              <View style={styles.completionActions}>
+                <TouchableOpacity
+                  style={styles.completionBtnPrimary}
+                  onPress={() => setSubmissionOverlayVisible(false)}
+                  activeOpacity={0.85}
+                >
+                  <Ionicons name="checkmark-circle-outline" size={18} color={colors.white} />
+                  <Text style={styles.completionBtnPrimaryText}>Mengerti & Lihat Ringkasan</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -917,6 +980,14 @@ export default function AjukanScreen({ route }) {
                   </Card>
                 )}
 
+                {/* Pesan Error Pengiriman (tampil di Web & Mobile) */}
+                {submitError ? (
+                  <View style={styles.submitErrorBox}>
+                    <Ionicons name="alert-circle" size={iconSizes.sm} color={colors.danger} />
+                    <Text style={styles.submitErrorText}>{submitError}</Text>
+                  </View>
+                ) : null}
+
                 {/* Tombol Kirim Pengajuan */}
                 <Button
                   title="Kirim Pengajuan"
@@ -940,6 +1011,14 @@ export default function AjukanScreen({ route }) {
             )}
           </ScrollView>
         )}
+
+        <FeedbackModal
+          visible={feedbackModal.visible}
+          title={feedbackModal.title}
+          message={feedbackModal.message}
+          type={feedbackModal.type}
+          onClose={() => setFeedbackModal((prev) => ({ ...prev, visible: false }))}
+        />
       </View>
     </KeyboardAvoidingView>
   );
@@ -1124,6 +1203,23 @@ const styles = StyleSheet.create({
   submitButton: {
     marginVertical: spacing.base,
   },
+  submitErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: colors.dangerLight,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    gap: spacing.xs,
+  },
+  submitErrorText: {
+    flex: 1,
+    fontSize: typography.size.xs,
+    color: colors.danger,
+    lineHeight: typography.lineHeight.normal,
+  },
 
   // Step 3 (Sukses)
   successScrollContent: {
@@ -1297,5 +1393,130 @@ const styles = StyleSheet.create({
   jenisBantuanChipTextActive: {
     color: colors.primary,
     fontWeight: typography.weight.bold,
+  },
+  completionOverlay: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.base,
+    ...Platform.select({
+      web: { backdropFilter: 'blur(6px)' },
+      default: {},
+    }),
+  },
+  completionCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: colors.white,
+    borderRadius: radius.xxl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.lg,
+    alignItems: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    ...shadows.lg,
+    elevation: 22,
+  },
+  completionTopStrip: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 5,
+    backgroundColor: colors.badgeSuccessText,
+  },
+  completionHeroIconOuter: {
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    backgroundColor: colors.badgeSuccessBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  completionHeroIconInner: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.xs,
+  },
+  completionStageBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    marginBottom: spacing.sm,
+  },
+  completionStageBadgeText: {
+    fontSize: 10.5,
+    fontWeight: typography.weight.extrabold,
+    color: colors.primary,
+    letterSpacing: 0.4,
+  },
+  completionTitle: {
+    fontSize: typography.size.xl,
+    fontWeight: typography.weight.extrabold,
+    color: colors.text,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  completionMessage: {
+    fontSize: typography.size.sm,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 21,
+    marginBottom: spacing.md,
+  },
+  completionTicketBox: {
+    width: '100%',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  completionTicketLabel: {
+    fontSize: typography.size.xxs,
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  completionTicketNumber: {
+    fontSize: typography.size.lg,
+    fontWeight: typography.weight.extrabold,
+    color: colors.primary,
+    marginTop: 2,
+  },
+  completionActions: {
+    width: '100%',
+  },
+  completionBtnPrimary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    ...shadows.sm,
+  },
+  completionBtnPrimaryText: {
+    fontSize: typography.size.sm,
+    fontWeight: typography.weight.bold,
+    color: colors.white,
   },
 });

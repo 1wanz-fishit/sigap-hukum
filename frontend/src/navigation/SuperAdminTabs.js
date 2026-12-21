@@ -1,15 +1,19 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import SuperAdminHomeScreen from '../screens/superadmin/SuperAdminHomeScreen';
 import AdminPengajuanListScreen from '../screens/admin/AdminPengajuanListScreen';
 import LogAktivitasScreen from '../screens/superadmin/LogAktivitasScreen';
 import AkunScreen from '../screens/umum/AkunScreen';
-import { colors, typography, iconSizes } from '../theme';
+import { colors, spacing, typography, iconSizes } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
 export default function SuperAdminTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(8, insets.bottom);
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -20,13 +24,26 @@ export default function SuperAdminTabs() {
           backgroundColor: colors.white,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 58 + bottomPad,
+          paddingTop: 8,
+          paddingBottom: bottomPad,
+          paddingHorizontal: spacing.sm,
+        },
+        tabBarItemStyle: {
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: 2,
+          paddingHorizontal: 2,
+          margin: 0,
+        },
+        tabBarIconStyle: {
+          marginBottom: 2,
         },
         tabBarLabelStyle: {
           fontSize: typography.size.xxs,
           fontWeight: typography.weight.medium,
+          margin: 0,
         },
       }}
     >

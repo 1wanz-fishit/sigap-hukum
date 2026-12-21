@@ -144,14 +144,21 @@ export async function pickFromGallery() {
       return null;
     }
 
-    const uriParts = asset.uri.split('/');
-    const fallbackName = uriParts[uriParts.length - 1] || `foto_${Date.now()}.jpg`;
-    const fileName = asset.fileName || fallbackName;
+    const mimeType = asset.mimeType || 'image/jpeg';
+    const ext = mimeType.includes('png') ? 'png' : 'jpg';
+    const rawName = asset.fileName || '';
+    const isDataOrBlob =
+      typeof asset.uri === 'string' &&
+      (asset.uri.startsWith('data:') || asset.uri.startsWith('blob:'));
+    const uriParts = !isDataOrBlob && typeof asset.uri === 'string' ? asset.uri.split('/') : [];
+    const uriTail = uriParts.length > 0 ? uriParts[uriParts.length - 1].split('?')[0] : '';
+    const safeTail = uriTail && uriTail.length <= 120 && /\.(jpg|jpeg|png)$/i.test(uriTail) ? uriTail : '';
+    const fileName = rawName || safeTail || `foto_${Date.now()}.${ext}`;
 
     return {
       uri: asset.uri,
       name: fileName,
-      type: asset.mimeType || 'image/jpeg',
+      type: mimeType,
       size: asset.fileSize || 0,
       file: asset.file || null,
     };

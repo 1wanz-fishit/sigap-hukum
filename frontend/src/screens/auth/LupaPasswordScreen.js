@@ -85,7 +85,7 @@ export default function LupaPasswordScreen({ navigation }) {
             <Logo size={layout.logoSizeLg} style={styles.logo} />
             <Text style={styles.title}>Pemulihan Kata Sandi</Text>
             <Text style={styles.subtitle}>
-              Layanan Bantuan Akun PKBH UIN Sunan Gunung Djati / UINSSC
+              Layanan Bantuan Akun PKBH UIN Siber Syekh Nurjati Cirebon
             </Text>
           </View>
 

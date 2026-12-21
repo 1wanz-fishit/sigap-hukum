@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Advokat;
 use App\Models\Analisis;
 use App\Models\Evaluasi;
 use App\Models\Pengajuan;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PengajuanController extends Controller
 {
@@ -23,8 +25,9 @@ class PengajuanController extends Controller
     public function index(Request $request)
     {
         $query = Pengajuan::with([
-            'user:id,nama,tipe_pelapor',
+            'user:id,nama,email,tipe_pelapor',
             'diinputOleh:id,nama,role',
+            'jawaban',
         ])->latest();
 
         if ($request->filled('status')) {
@@ -32,6 +35,14 @@ class PengajuanController extends Controller
         }
         if ($request->filled('jenis_layanan')) {
             $query->where('jenis_layanan', $request->jenis_layanan);
+        }
+        if ($request->filled('cari')) {
+            $cari = trim((string) $request->input('cari'));
+            $query->where(function ($q) use ($cari) {
+                $q->where('no_tiket', 'like', "%{$cari}%")
+                  ->orWhereHas('user', fn ($u) => $u->where('nama', 'like', "%{$cari}%"))
+                  ->orWhereHas('jawaban', fn ($j) => $j->where('kunci', 'nama_lengkap')->where('nilai', 'like', "%{$cari}%"));
+            });
         }
 
         return $query->paginate(20);
@@ -57,6 +68,7 @@ class PengajuanController extends Controller
             'statusLogs' => fn ($q) => $q->latest(),
             'statusLogs.pengupdate:id,nama,role',
             'analisis',
+            'advokat',
             'penugasan.advokat',
             'evaluasi',
             'dokumentasis',
@@ -85,7 +97,9 @@ class PengajuanController extends Controller
                 'in:diajukan,terverifikasi,diverifikasi,dianalisis,penanganan,ditangani,selesai,ditolak,perlu_dilengkapi,dibatalkan',
             ],
             'catatan_admin' => ['nullable', 'string'],
-            'advokat_pendamping' => ['nullable', 'string'],
+            'advokat_id' => ['nullable', 'integer', 'exists:advokats,id'],
+            'advokat_pendamping' => ['nullable', 'string', 'max:255'],
+            'advokat_telepon' => ['nullable', 'string', 'max:30'],
         ]);
 
         $pengajuan->status = $data['status'];
@@ -98,9 +112,42 @@ class PengajuanController extends Controller
                 $pengajuan->catatan_revisi = $data['catatan_admin'];
             }
         }
-        if ($request->has('advokat_pendamping')) {
-            $pengajuan->advokat_pendamping = $data['advokat_pendamping'];
+
+        $advokatModel = null;
+        if (! empty($data['advokat_id'])) {
+            $advokatModel = Advokat::find($data['advokat_id']);
+        } elseif (! empty($data['advokat_pendamping'])) {
+            $advokatModel = Advokat::where('nama', trim($data['advokat_pendamping']))->first();
         }
+
+        if ($request->has('advokat_id')) {
+            $pengajuan->advokat_id = $data['advokat_id'];
+        } elseif ($advokatModel && empty($pengajuan->advokat_id)) {
+            $pengajuan->advokat_id = $advokatModel->id;
+        }
+
+        if ($request->has('advokat_pendamping')) {
+            $pengajuan->advokat_pendamping = $data['advokat_pendamping'] ?: ($advokatModel?->nama ?? null);
+        } elseif ($advokatModel) {
+            $pengajuan->advokat_pendamping = $advokatModel->nama;
+        }
+
+        if ($request->has('advokat_telepon')) {
+            $telInput = trim((string) ($data['advokat_telepon'] ?? ''));
+            if ($telInput !== '') {
+                $pengajuan->advokat_telepon = $telInput;
+            } elseif ($advokatModel) {
+                $pengajuan->advokat_telepon = $this->resolveAdvokatPhone($advokatModel);
+            } else {
+                $pengajuan->advokat_telepon = null;
+            }
+        } elseif ($advokatModel) {
+            $resolvedTel = $this->resolveAdvokatPhone($advokatModel);
+            if ($resolvedTel) {
+                $pengajuan->advokat_telepon = $resolvedTel;
+            }
+        }
+
         $pengajuan->save();
 
         try {
@@ -124,6 +171,17 @@ class PengajuanController extends Controller
             report($e);
         }
 
+        try {
+            $labelStatus = Pengajuan::LABEL_STATUS[$pengajuan->status] ?? ucfirst($pengajuan->status);
+            Notifikasi::kePelapor(
+                $pengajuan,
+                'Status pengajuan diperbarui',
+                "{$pengajuan->no_tiket}: {$labelStatus}"
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Status perkara berhasil diperbarui.',
@@ -133,6 +191,7 @@ class PengajuanController extends Controller
                 'statusLogs' => fn ($q) => $q->latest(),
                 'statusLogs.pengupdate:id,nama,role',
                 'analisis',
+                'advokat',
                 'penugasan.advokat',
                 'evaluasi',
                 'dokumentasis',
@@ -205,9 +264,10 @@ class PengajuanController extends Controller
     {
         $data = $request->validate([
             'keterangan' => ['nullable', 'string', 'max:500'],
+            'catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $pengajuan = Pengajuan::findOrFail($id);
+        $pengajuan = $this->findPengajuanOrFail($id);
 
         if ($pengajuan->status !== 'diajukan') {
             return response()->json([
@@ -215,15 +275,95 @@ class PengajuanController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($pengajuan, $data, $request) {
+        $ket = $data['keterangan'] ?? $data['catatan'] ?? 'Data lengkap dan layak, pengajuan diverifikasi.';
+
+        DB::transaction(function () use ($pengajuan, $ket, $request) {
+            $pengajuan->update([
+                'catatan_revisi' => null,
+                'kolom_revisi' => null,
+                'catatan_admin' => $ket,
+            ]);
             $this->ubahStatus(
                 $pengajuan, 'diverifikasi',
-                $data['keterangan'] ?? 'Data lengkap dan layak, pengajuan diverifikasi.',
+                $ket,
                 $request->user()->id
             );
         });
 
         return $pengajuan->fresh();
+    }
+
+    // Minta pelapor melengkapi data / berkas yang kurang
+    public function mintaDilengkapi(Request $request, $id)
+    {
+        $pengajuan = $this->findPengajuanOrFail($id);
+
+        if ($pengajuan->status !== 'diajukan') {
+            return response()->json([
+                'message' => 'Permintaan melengkapi data hanya valid pada pengajuan berstatus diajukan.',
+            ], 422);
+        }
+
+        $data = $request->validate([
+            'catatan' => ['required', 'string', 'min:5', 'max:1000'],
+            'kolom' => ['nullable', 'array'],
+            'kolom.*' => ['string', Rule::exists('form_fields', 'kunci')],
+        ], [
+            'catatan.required' => 'Catatan revisi wajib diisi.',
+            'catatan.min' => 'Catatan revisi minimal 5 karakter.',
+            'kolom.*.exists' => 'Salah satu kolom yang dipilih tidak ditemukan pada formulir.',
+        ]);
+
+        $catatan = trim($data['catatan']);
+        $kolom = array_values(array_unique(array_filter(array_map('strval', $data['kolom'] ?? []))));
+
+        DB::transaction(function () use ($pengajuan, $catatan, $kolom, $request) {
+            $pengajuan->update([
+                'status' => 'perlu_dilengkapi',
+                'catatan_revisi' => $catatan,
+                'kolom_revisi' => $kolom,
+                'catatan_admin' => $catatan,
+            ]);
+
+            StatusLog::create([
+                'pengajuan_id' => $pengajuan->id,
+                'status' => 'perlu_dilengkapi',
+                'keterangan' => $catatan,
+                'diupdate_oleh' => $request->user()->id,
+            ]);
+        });
+
+        try {
+            Audit::catat(
+                'minta_dilengkapi',
+                "Admin meminta pelapor melengkapi pengajuan {$pengajuan->no_tiket}.",
+                $request->user()?->id
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        try {
+            Notifikasi::kePelapor(
+                $pengajuan,
+                'Pengajuan perlu dilengkapi',
+                "{$pengajuan->no_tiket}: {$catatan}"
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Permintaan melengkapi berkas telah dikirim ke pelapor.',
+            'data' => $pengajuan->fresh([
+                'user:id,nama,email,tipe_pelapor,nim_nip',
+                'diinputOleh:id,nama,role',
+                'statusLogs' => fn ($q) => $q->latest(),
+                'statusLogs.pengupdate:id,nama,role',
+                'jawaban',
+            ]),
+        ]);
     }
 
     // Tahap 3 PKBH: analisis kasus & rekomendasi penanganan
@@ -235,9 +375,9 @@ class PengajuanController extends Controller
             'bentuk_bantuan' => ['required', 'in:litigasi,non_litigasi'],
         ]);
 
-        $pengajuan = Pengajuan::findOrFail($id);
+        $pengajuan = $this->findPengajuanOrFail($id);
 
-        if ($pengajuan->status !== 'diverifikasi') {
+        if (! in_array($pengajuan->status, ['diverifikasi', 'terverifikasi'])) {
             return response()->json([
                 'message' => 'Analisis hanya bisa dibuat pada pengajuan berstatus diverifikasi.',
             ], 422);
@@ -267,7 +407,7 @@ class PengajuanController extends Controller
             'catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $pengajuan = Pengajuan::findOrFail($id);
+        $pengajuan = $this->findPengajuanOrFail($id);
 
         if ($pengajuan->status !== 'dianalisis') {
             return response()->json([
@@ -276,6 +416,15 @@ class PengajuanController extends Controller
         }
 
         DB::transaction(function () use ($pengajuan, $data, $request) {
+            $advokatModel = Advokat::find($data['advokat_id']);
+            if ($advokatModel) {
+                $pengajuan->update([
+                    'advokat_id' => $advokatModel->id,
+                    'advokat_pendamping' => $advokatModel->nama,
+                    'advokat_telepon' => $this->resolveAdvokatPhone($advokatModel),
+                ]);
+            }
+
             Penugasan::create([
                 'pengajuan_id' => $pengajuan->id,
                 'advokat_id' => $data['advokat_id'],
@@ -300,9 +449,9 @@ class PengajuanController extends Controller
             'keterangan' => ['required', 'string', 'min:5', 'max:1000'],
         ]);
 
-        $pengajuan = Pengajuan::findOrFail($id);
+        $pengajuan = $this->findPengajuanOrFail($id);
 
-        if ($pengajuan->status !== 'ditangani') {
+        if (! in_array($pengajuan->status, ['ditangani', 'penanganan'])) {
             return response()->json([
                 'message' => 'Progres hanya bisa dicatat pada pengajuan berstatus ditangani.',
             ], 422);
@@ -310,7 +459,7 @@ class PengajuanController extends Controller
 
         StatusLog::create([
             'pengajuan_id' => $pengajuan->id,
-            'status' => 'ditangani',
+            'status' => $pengajuan->status,
             'keterangan' => $data['keterangan'],
             'diupdate_oleh' => $request->user()->id,
         ]);
@@ -326,9 +475,9 @@ class PengajuanController extends Controller
             'tindak_lanjut' => ['nullable', 'string'],
         ]);
 
-        $pengajuan = Pengajuan::findOrFail($id);
+        $pengajuan = $this->findPengajuanOrFail($id);
 
-        if ($pengajuan->status !== 'ditangani') {
+        if (! in_array($pengajuan->status, ['ditangani', 'penanganan'])) {
             return response()->json([
                 'message' => 'Evaluasi hanya bisa dibuat pada pengajuan berstatus ditangani.',
             ], 422);
@@ -349,6 +498,29 @@ class PengajuanController extends Controller
 
         return $pengajuan->fresh()->load('evaluasi');
     }
+
+    private function resolveAdvokatPhone(?Advokat $advokat): ?string
+    {
+        if (! $advokat) {
+            return null;
+        }
+        $telepon = trim((string) ($advokat->telepon ?? ''));
+        if ($telepon !== '') {
+            return $telepon;
+        }
+        $kontak = trim((string) ($advokat->kontak ?? ''));
+        if ($kontak !== '' && ! str_contains($kontak, '@')) {
+            return $kontak;
+        }
+        return null;
+    }
+
+    private function findPengajuanOrFail($id): Pengajuan
+    {
+        return is_numeric($id)
+            ? Pengajuan::where('id', $id)->orWhere('no_tiket', $id)->firstOrFail()
+            : Pengajuan::where('no_tiket', $id)->firstOrFail();
+    }
     // Tolak permohonan bantuan hukum oleh admin
     public function tolak(Request $request, $id)
     {
@@ -363,6 +535,8 @@ class PengajuanController extends Controller
         $alasan = $data['alasan'];
         $pengajuan->status = 'ditolak';
         $pengajuan->alasan_tolak = $alasan;
+        $pengajuan->catatan_revisi = null;
+        $pengajuan->kolom_revisi = null;
         $pengajuan->catatan_admin = $alasan;
         $pengajuan->save();
 

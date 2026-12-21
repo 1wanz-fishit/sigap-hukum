@@ -268,4 +268,43 @@ class UpdateStatusPengajuanTest extends TestCase
                 'message' => 'Data pengajuan tidak ditemukan.',
             ]);
     }
+
+    public function test_update_status_with_advokat_id_autofills_phone_and_exposes_to_pelapor(): void
+    {
+        $advokat = \App\Models\Advokat::create([
+            'nama' => 'Zaidan, S.H., M.H.',
+            'spesialisasi' => 'Hukum Perdata',
+            'telepon' => '081298765432',
+            'kontak' => '081298765432',
+            'status_aktif' => true,
+        ]);
+
+        $pengajuan = Pengajuan::create([
+            'user_id' => $this->pelapor->id,
+            'no_tiket' => 'SH-2026-0099',
+            'jenis_layanan' => 'bantuan_hukum',
+            'kategori' => 'Perdata',
+            'kronologi' => 'Kronologi perkara untuk test advokat.',
+            'status' => 'diajukan',
+        ]);
+
+        $res = $this->actingAs($this->adminPengurus)
+            ->postJson("/api/v1/admin/pengajuan/{$pengajuan->id}/status", [
+                'status' => 'penanganan',
+                'catatan_admin' => 'Silahkan hubungi advokat zaidan',
+                'advokat_id' => $advokat->id,
+            ]);
+
+        $res->assertStatus(200)
+            ->assertJsonPath('data.advokat_id', $advokat->id)
+            ->assertJsonPath('data.advokat_pendamping', 'Zaidan, S.H., M.H.')
+            ->assertJsonPath('data.advokat_telepon', '081298765432');
+
+        $pelaporDetail = $this->actingAs($this->pelapor)
+            ->getJson("/api/v1/pelapor/pengajuan/{$pengajuan->id}");
+
+        $pelaporDetail->assertStatus(200)
+            ->assertJsonPath('advokat_telepon', '081298765432')
+            ->assertJsonPath('advokat.telepon', '081298765432');
+    }
 }

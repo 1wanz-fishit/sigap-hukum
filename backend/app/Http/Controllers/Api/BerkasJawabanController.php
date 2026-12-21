@@ -14,14 +14,19 @@ class BerkasJawabanController extends Controller
     public function unduh(Request $request, $id, $jawabanId)
     {
         $pengajuan = Pengajuan::findOrFail($id);
-        $user = $request->user();
+        $user = null;
 
-        // Dukungan autentikasi via query string token (?token=...)
-        if (! $user && $request->filled('token')) {
-            $tokenObj = PersonalAccessToken::findToken($request->query('token'));
+        // Prioritaskan Bearer token atau query ?token= agar tidak tergantung cache RequestGuard
+        $plainToken = $request->bearerToken() ?: $request->query('token');
+        if ($plainToken) {
+            $tokenObj = PersonalAccessToken::findToken($plainToken);
             if ($tokenObj) {
                 $user = $tokenObj->tokenable;
             }
+        }
+
+        if (! $user) {
+            $user = $request->user();
         }
 
         if (! $user) {

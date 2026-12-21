@@ -7,11 +7,20 @@ import { resolveImageUrl } from '../utils/imageUrl';
 const normalizeAdvokatItem = (item) => {
   if (!item || typeof item !== 'object') return item;
   const resolvedPhoto = resolveImageUrl(item.foto_url || item.url || item.foto_path || item.foto);
+  const rawKontak = String(item.kontak || '').trim();
+  const resolvedTelepon =
+    String(item.telepon || '').trim() ||
+    (rawKontak && !rawKontak.includes('@') ? rawKontak : '');
+  const resolvedEmail =
+    String(item.email || '').trim() ||
+    (rawKontak && rawKontak.includes('@') ? rawKontak : '');
   return {
     ...item,
     foto: resolvedPhoto,
     foto_url: resolvedPhoto,
     foto_path: item.foto_path || item.foto || null,
+    telepon: resolvedTelepon,
+    email: resolvedEmail,
   };
 };
 
@@ -75,13 +84,14 @@ export async function createAdvokat(payload) {
   if (!(payload instanceof FormData)) {
     body = {
       ...payload,
-      kontak: payload.kontak || payload.telepon || payload.email || '081234567890',
+      telepon: payload.telepon ?? (!String(payload.kontak || '').includes('@') ? payload.kontak : ''),
+      kontak: payload.kontak || payload.telepon || payload.email || '',
       status_aktif: payload.status_aktif !== undefined ? payload.status_aktif : true,
     };
   }
   const response = await apiClient.post('/admin/advokat', body);
   const data = response.data;
-  return data?.data !== undefined ? data.data : data;
+  return normalizeAdvokatItem(data?.data !== undefined ? data.data : data);
 }
 
 /**
@@ -95,7 +105,10 @@ export async function updateAdvokat(id, payload) {
   if (!(payload instanceof FormData)) {
     body = {
       ...payload,
-      kontak: payload.kontak || payload.telepon || payload.email || '081234567890',
+      ...(payload.telepon !== undefined ? { telepon: payload.telepon } : {}),
+      ...(payload.kontak !== undefined || payload.telepon !== undefined
+        ? { kontak: payload.kontak ?? payload.telepon ?? payload.email ?? '' }
+        : {}),
     };
   }
   let response;
@@ -109,7 +122,7 @@ export async function updateAdvokat(id, payload) {
     }
   }
   const data = response.data;
-  return data?.data !== undefined ? data.data : data;
+  return normalizeAdvokatItem(data?.data !== undefined ? data.data : data);
 }
 
 /**

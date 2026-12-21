@@ -67,6 +67,7 @@ $registerRoutes = function () {
             Route::get('/pengajuan', [PengajuanController::class, 'index']);
             Route::post('/pengajuan', [PengajuanController::class, 'store'])->middleware(['throttle:5,10', 'honeypot']);
             Route::get('/pengajuan/{id}', [PengajuanController::class, 'show']);
+            Route::post('/pengajuan/{id}/lengkapi', [PengajuanController::class, 'lengkapi']);
             Route::post('/pengajuan/{id}/batal', [PengajuanController::class, 'batal']);
 
             Route::get('/advokat', [AdvokatController::class, 'index']);
@@ -83,6 +84,7 @@ $registerRoutes = function () {
             Route::get('/pengajuan/{id}', [AdminPengajuanController::class, 'show']);
             Route::match(['post', 'put', 'patch'], '/pengajuan/{id}/status', [AdminPengajuanController::class, 'updateStatus']);
             Route::post('/pengajuan/{id}/verifikasi', [AdminPengajuanController::class, 'verifikasi']);
+            Route::post('/pengajuan/{id}/minta-dilengkapi', [AdminPengajuanController::class, 'mintaDilengkapi']);
             Route::post('/pengajuan/{id}/analisis', [AdminPengajuanController::class, 'analisis']);
             Route::post('/pengajuan/{id}/penugasan', [AdminPengajuanController::class, 'penugasan']);
             Route::post('/pengajuan/{id}/progres', [AdminPengajuanController::class, 'progres']);
@@ -102,21 +104,22 @@ $registerRoutes = function () {
             Route::get('/dokumentasi/{id}', [DokumentasiController::class, 'show']);
             Route::get('/dokumentasi/{id}/unduh', [DokumentasiController::class, 'unduh']);
             Route::delete('/dokumentasi/{id}', [V1DokumentasiController::class, 'destroy']);
-        });
 
-        // --- ROLE: ADMIN PENGURUS SAJA ---
-        Route::middleware('role:admin_pengurus')->prefix('admin')->group(function () {
-            Route::match(['post', 'put', 'patch'], '/profil-pkbh', [AdminProfilPkbhController::class, 'update']);
-            Route::post('/struktur-pkbh', [AdminStrukturPkbhController::class, 'store']);
-            Route::match(['post', 'put', 'patch'], '/struktur-pkbh/{id}', [AdminStrukturPkbhController::class, 'update']);
-            Route::delete('/struktur-pkbh/{id}', [AdminStrukturPkbhController::class, 'destroy']);
-
+            // Kelola Formulir Pengajuan (Semua Admin & Super Admin)
             Route::get('/form-pengajuan', [AdminFormPengajuanController::class, 'index']);
             Route::post('/form-pengajuan/pengaturan', [AdminFormPengajuanController::class, 'updatePengaturan']);
             Route::post('/form-pengajuan/fields', [AdminFormPengajuanController::class, 'storeField']);
             Route::post('/form-pengajuan/fields/{id}', [AdminFormPengajuanController::class, 'updateField']);
             Route::post('/form-pengajuan/urutan', [AdminFormPengajuanController::class, 'updateUrutan']);
             Route::delete('/form-pengajuan/fields/{id}', [AdminFormPengajuanController::class, 'destroyField']);
+        });
+
+        // --- ROLE: ADMIN PENGURUS & SUPER ADMIN ---
+        Route::middleware('role:admin_pengurus,super_admin')->prefix('admin')->group(function () {
+            Route::match(['post', 'put', 'patch'], '/profil-pkbh', [AdminProfilPkbhController::class, 'update']);
+            Route::post('/struktur-pkbh', [AdminStrukturPkbhController::class, 'store']);
+            Route::match(['post', 'put', 'patch'], '/struktur-pkbh/{id}', [AdminStrukturPkbhController::class, 'update']);
+            Route::delete('/struktur-pkbh/{id}', [AdminStrukturPkbhController::class, 'destroy']);
         });
 
         // --- ROLE: SUPER ADMIN ---

@@ -124,7 +124,7 @@ export default function LaporanScreen() {
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
           <Text style={styles.headerTitle}>Laporan & Statistik Perkara</Text>
-          <Text style={styles.headerSubtitle}>PKBH UIN Sunan Gunung Djati</Text>
+          <Text style={styles.headerSubtitle}>PKBH UIN Siber Syekh Nurjati Cirebon</Text>
         </View>
         <TouchableOpacity
           style={styles.refreshButton}

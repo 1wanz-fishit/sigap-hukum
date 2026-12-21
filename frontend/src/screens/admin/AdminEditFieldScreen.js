@@ -119,7 +119,12 @@ export default function AdminEditFieldScreen({ route, navigation }) {
   // Simpan Kolom
   const handleSave = async () => {
     if (!validate()) {
-      Alert.alert('Periksa Formulir', 'Mohon lengkapi seluruh kolom wajib yang ditandai merah.');
+      const msg = 'Mohon lengkapi seluruh kolom wajib yang ditandai merah.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+        window.alert(msg);
+      } else {
+        Alert.alert('Periksa Formulir', msg);
+      }
       return;
     }
 
@@ -144,12 +149,17 @@ export default function AdminEditFieldScreen({ route, navigation }) {
         await createFieldAdmin(payload);
       }
 
-      Alert.alert('Sukses', 'Perubahan disimpan', [
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack(),
-        },
-      ]);
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+        window.alert('Perubahan kolom formulir berhasil disimpan.');
+        navigation.goBack();
+      } else {
+        Alert.alert('Sukses', 'Perubahan disimpan', [
+          {
+            text: 'OK',
+            onPress: () => navigation.goBack(),
+          },
+        ]);
+      }
     } catch (err) {
       if (err.response?.status === 422 && err.response?.data?.errors) {
         const backendErrors = {};
@@ -157,9 +167,19 @@ export default function AdminEditFieldScreen({ route, navigation }) {
           backendErrors[k] = Array.isArray(v) ? v[0] : v;
         });
         setErrors(backendErrors);
-        Alert.alert('Validasi Gagal', err.response?.data?.message || 'Data yang dikirim tidak valid.');
+        const msg = err.response?.data?.message || 'Data yang dikirim tidak valid.';
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+          window.alert(`Validasi Gagal: ${msg}`);
+        } else {
+          Alert.alert('Validasi Gagal', msg);
+        }
       } else {
-        Alert.alert('Gagal Menyimpan', err.friendlyMessage || err.message || 'Terjadi gangguan saat menyimpan kolom.');
+        const msg = err.friendlyMessage || err.message || 'Terjadi gangguan saat menyimpan kolom.';
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+          window.alert(`Gagal Menyimpan: ${msg}`);
+        } else {
+          Alert.alert('Gagal Menyimpan', msg);
+        }
       }
     } finally {
       setSaving(false);
@@ -173,6 +193,44 @@ export default function AdminEditFieldScreen({ route, navigation }) {
       return;
     }
 
+    const runDelete = async () => {
+      try {
+        setDeleting(true);
+        await deleteFieldAdmin(field.id);
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+          window.alert('Kolom formulir berhasil dihapus.');
+          navigation.goBack();
+        } else {
+          Alert.alert('Sukses', 'Perubahan disimpan', [
+            {
+              text: 'OK',
+              onPress: () => navigation.goBack(),
+            },
+          ]);
+        }
+      } catch (err) {
+        const msg =
+          err.response?.data?.message ||
+          (err.response?.status === 422 ? 'Kolom inti sistem tidak dapat dihapus.' : null) ||
+          err.message ||
+          'Gagal menghapus kolom.';
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
+          window.alert(`Gagal Menghapus: ${msg}`);
+        } else {
+          Alert.alert('Gagal Menghapus', msg);
+        }
+      } finally {
+        setDeleting(false);
+      }
+    };
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.confirm) {
+      if (window.confirm('Apakah Anda yakin ingin menghapus kolom ini? Jawaban yang sudah masuk tetap tersimpan.')) {
+        runDelete();
+      }
+      return;
+    }
+
     Alert.alert(
       'Hapus Kolom',
       'Apakah Anda yakin ingin menghapus kolom ini? Jawaban yang sudah masuk tetap tersimpan.',
@@ -181,27 +239,7 @@ export default function AdminEditFieldScreen({ route, navigation }) {
         {
           text: 'Hapus',
           style: 'destructive',
-          onPress: async () => {
-            try {
-              setDeleting(true);
-              await deleteFieldAdmin(field.id);
-              Alert.alert('Sukses', 'Perubahan disimpan', [
-                {
-                  text: 'OK',
-                  onPress: () => navigation.goBack(),
-                },
-              ]);
-            } catch (err) {
-              const msg =
-                err.response?.data?.message ||
-                (err.response?.status === 422 ? 'Kolom inti sistem tidak dapat dihapus.' : null) ||
-                err.message ||
-                'Gagal menghapus kolom.';
-              Alert.alert('Gagal Menghapus', msg);
-            } finally {
-              setDeleting(false);
-            }
-          },
+          onPress: runDelete,
         },
       ]
     );

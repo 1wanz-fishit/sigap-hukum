@@ -26,8 +26,16 @@ class AdvokatController extends Controller
             'spesialisasi' => ['required', 'string', 'max:255'],
             'bio' => ['nullable', 'string'],
             'kontak' => ['nullable', 'string', 'max:255'],
+            'telepon' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
+
+        if (empty($data['kontak']) && ! empty($data['telepon'])) {
+            $data['kontak'] = $data['telepon'];
+        } elseif (empty($data['telepon']) && ! empty($data['kontak']) && ! str_contains($data['kontak'], '@')) {
+            $data['telepon'] = $data['kontak'];
+        }
 
         if ($request->hasFile('foto')) {
             $data['foto'] = $request->file('foto')->store('advokat', 'public');
@@ -46,8 +54,16 @@ class AdvokatController extends Controller
             'spesialisasi' => ['sometimes', 'required', 'string', 'max:255'],
             'bio' => ['nullable', 'string'],
             'kontak' => ['nullable', 'string', 'max:255'],
+            'telepon' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
+
+        if (! empty($data['telepon']) && empty($data['kontak'])) {
+            $data['kontak'] = $data['telepon'];
+        } elseif (! empty($data['kontak']) && ! str_contains($data['kontak'], '@') && empty($data['telepon'])) {
+            $data['telepon'] = $data['kontak'];
+        }
 
         if ($request->hasFile('foto')) {
             if ($advokat->foto) {

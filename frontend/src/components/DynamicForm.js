@@ -8,6 +8,7 @@ import {
   Modal,
   FlatList,
   Alert,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing, typography, iconSizes, shadows } from '../theme';
@@ -201,9 +202,19 @@ export default function DynamicForm({
             ]}
             value={value}
             onChangeText={(text) => onChange(field.kunci, text.replace(/[^0-9]/g, ''))}
+            onKeyPress={(e) => {
+              if (Platform.OS === 'web') {
+                const key = e?.nativeEvent?.key;
+                if (key && key.length === 1 && !/^\d$/.test(key) && !e?.nativeEvent?.ctrlKey && !e?.nativeEvent?.metaKey) {
+                  e.preventDefault?.();
+                }
+              }
+            }}
             placeholder={field.petunjuk || '0'}
             placeholderTextColor={colors.muted}
             keyboardType="numeric"
+            inputMode="numeric"
+            maxLength={12}
             editable={!disabled}
           />
         );
@@ -226,7 +237,19 @@ export default function DynamicForm({
           />
         );
 
-      case 'telepon':
+      case 'telepon': {
+        const sanitizeIndoPhone = (text) => {
+          let cleaned = String(text || '').replace(/[^0-9+\-\s]/g, '');
+          if (cleaned.includes('+')) {
+            const startsPlus = cleaned.startsWith('+');
+            cleaned = cleaned.replace(/\+/g, '');
+            if (startsPlus) {
+              cleaned = '+' + cleaned;
+            }
+          }
+          return cleaned.slice(0, 20);
+        };
+
         return (
           <TextInput
             style={[
@@ -235,13 +258,30 @@ export default function DynamicForm({
               disabled ? styles.inputDisabled : null,
             ]}
             value={value}
-            onChangeText={(text) => onChange(field.kunci, text)}
-            placeholder={field.petunjuk || '08xxxxxxxxxx'}
+            onChangeText={(text) => onChange(field.kunci, sanitizeIndoPhone(text))}
+            onKeyPress={(e) => {
+              if (Platform.OS === 'web') {
+                const key = e?.nativeEvent?.key;
+                if (
+                  key &&
+                  key.length === 1 &&
+                  !/^[0-9+\-\s]$/.test(key) &&
+                  !e?.nativeEvent?.ctrlKey &&
+                  !e?.nativeEvent?.metaKey
+                ) {
+                  e.preventDefault?.();
+                }
+              }
+            }}
+            placeholder={field.petunjuk || 'Contoh: 081234567890 atau +6281234567890'}
             placeholderTextColor={colors.muted}
             keyboardType="phone-pad"
+            inputMode="tel"
+            maxLength={20}
             editable={!disabled}
           />
         );
+      }
 
       case 'tanggal': {
         const formattedDate = value ? formatTanggalIndo(value) : '';
@@ -747,6 +787,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: typography.size.base,
     color: colors.text,
+    ...Platform.select({
+      web: {
+        outlineStyle: 'none',
+        outlineWidth: 0,
+      },
+      default: {},
+    }),
   },
   inputMultiline: {
     minHeight: 96,

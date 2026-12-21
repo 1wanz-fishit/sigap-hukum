@@ -1,17 +1,21 @@
 import React from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import PelaporHomeScreen from '../screens/pelapor/PelaporHomeScreen';
 import AjukanScreen from '../screens/pelapor/AjukanScreen';
 import RiwayatScreen from '../screens/pelapor/RiwayatScreen';
 import AdvokatScreen from '../screens/common/AdvokatScreen';
 import AkunScreen from '../screens/umum/AkunScreen';
-import { colors, typography, iconSizes } from '../theme';
+import { colors, spacing, typography, iconSizes } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
 export default function PelaporTabs() {
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(8, insets.bottom);
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -22,13 +26,26 @@ export default function PelaporTabs() {
           backgroundColor: colors.white,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: 58 + bottomPad,
+          paddingTop: 8,
+          paddingBottom: bottomPad,
+          paddingHorizontal: spacing.sm,
+        },
+        tabBarItemStyle: {
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: 2,
+          paddingHorizontal: 2,
+          margin: 0,
+        },
+        tabBarIconStyle: {
+          marginBottom: 2,
         },
         tabBarLabelStyle: {
           fontSize: typography.size.xxs,
           fontWeight: typography.weight.medium,
+          margin: 0,
         },
       }}
     >
@@ -61,13 +78,13 @@ export default function PelaporTabs() {
             fontSize: typography.size.xxs,
             fontWeight: typography.weight.bold,
             color: colors.primary,
-            marginTop: 2,
+            margin: 0,
           },
           tabBarIcon: ({ focused }) => (
             <View style={[styles.centerButton, focused && styles.centerButtonActive]}>
               <Ionicons
-                name={focused ? 'add' : 'add'}
-                size={30}
+                name="add"
+                size={26}
                 color={colors.white}
               />
             </View>
@@ -108,14 +125,14 @@ export default function PelaporTabs() {
 
 const styles = StyleSheet.create({
   centerButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -22,
-    borderWidth: 2.5,
+    marginTop: -14,
+    borderWidth: 2,
     borderColor: colors.gold,
     ...Platform.select({
       ios: {
